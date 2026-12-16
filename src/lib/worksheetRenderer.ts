@@ -200,19 +200,27 @@ export function rankCollegeblockPagesForWorksheet(
   notebooks: Notebook[],
   pages: NotebookPage[]
 ): RankedCollegeblockPage[] {
-  const nbMap = new Map(notebooks.map((nb) => [nb.id, nb]));
-  const docTokens = tokenizeKeywords(`${worksheetSubject} ${worksheetTitle}`);
+  const safeNotebooks = Array.isArray(notebooks)
+    ? notebooks.filter((nb): nb is Notebook => Boolean(nb && typeof nb.id === 'string' && nb.id))
+    : [];
+  const safePages = Array.isArray(pages)
+    ? pages.filter((p): p is NotebookPage => Boolean(p && typeof p.id === 'string' && p.id))
+    : [];
+  const nbMap = new Map(safeNotebooks.map((nb) => [nb.id, nb]));
+  const docTokens = tokenizeKeywords(`${worksheetSubject || ''} ${worksheetTitle || ''}`);
   const subjectLower = String(worksheetSubject || '').trim().toLowerCase();
 
   const ranked: RankedCollegeblockPage[] = [];
-  for (const page of pages) {
+  for (const page of safePages) {
     const nb = nbMap.get(page.notebookId);
     if (!nb) continue;
 
-    const nbTokens = tokenizeKeywords(nb.name);
-    const pageTokens = tokenizeKeywords(page.title);
-    const nbLower = nb.name.toLowerCase();
-    const pageLower = page.title.toLowerCase();
+    const nbName = typeof nb.name === 'string' && nb.name ? nb.name : 'Collegeblock';
+    const pageTitle = typeof page.title === 'string' ? page.title : '';
+    const nbTokens = tokenizeKeywords(nbName);
+    const pageTokens = tokenizeKeywords(pageTitle);
+    const nbLower = nbName.toLowerCase();
+    const pageLower = pageTitle.toLowerCase();
 
     let score = 0;
     const reasons: string[] = [];
@@ -223,21 +231,22 @@ export function rankCollegeblockPagesForWorksheet(
       (nbLower.includes(subjectLower) || subjectLower.includes(nbLower))
     ) {
       score += 50;
-      reasons.push(nb.name);
+      reasons.push(nbName);
     }
 
     for (const token of docTokens) {
       if (nbTokens.includes(token) || nbLower.includes(token)) {
         score += 24;
-        if (!reasons.includes(nb.name)) reasons.push(nb.name);
+        if (!reasons.includes(nbName)) reasons.push(nbName);
       }
       if (pageTokens.includes(token) || pageLower.includes(token)) {
         score += 18;
-        if (!reasons.includes(page.title)) reasons.push(page.title);
+        if (pageTitle && !reasons.includes(pageTitle)) reasons.push(pageTitle);
       }
     }
 
-    const hasContent = page.strokes.length > 0 || Boolean(page.thumbnailDataUrl);
+    const strokeCount = Array.isArray(page.strokes) ? page.strokes.length : 0;
+    const hasContent = strokeCount > 0 || Boolean(page.thumbnailDataUrl);
     if (hasContent) {
       score += 2;
     }
@@ -250,7 +259,7 @@ export function rankCollegeblockPagesForWorksheet(
       matchReason:
         reasons.length > 0
           ? `Passend zu ${reasons.slice(0, 2).join(' · ')}`
-          : `${nb.name} · Seite ${page.pageNumber}`,
+          : `${nbName} · Seite ${page.pageNumber || 1}`,
     });
   }
 

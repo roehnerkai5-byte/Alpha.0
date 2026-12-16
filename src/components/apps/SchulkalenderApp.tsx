@@ -67,7 +67,7 @@ const MONTHS_DE = [
 ];
 
 export function getCalendarEntryType(hw: HomeworkItem): CalendarEntryType {
-  if (hw.entryType === 'referat' || hw.entryType === 'klausur') {
+  if (hw?.entryType === 'referat' || hw?.entryType === 'klausur') {
     return hw.entryType;
   }
   return 'hausaufgabe';
@@ -157,26 +157,28 @@ export const SchulkalenderApp: React.FC<SchulkalenderAppProps> = ({
 
   const subjectPresets = useMemo(() => {
     const map = new Map<string, { subject: string; ce: string; color: string }>();
-    for (const m of mappen) {
-      const subj = (m.subject || m.ce).trim();
+    for (const m of Array.isArray(mappen) ? mappen : []) {
+      if (!m) continue;
+      const subj = String(m.subject || m.ce || '').trim();
       if (!subj) continue;
       const key = subj.toLowerCase();
       if (!map.has(key)) {
         map.set(key, {
           subject: subj,
-          ce: m.ce.trim(),
+          ce: String(m.ce || '').trim(),
           color: normalizeHexColor(m.color),
         });
       }
     }
-    for (const s of scheduleEntries) {
-      const subj = s.subject.trim();
+    for (const s of Array.isArray(scheduleEntries) ? scheduleEntries : []) {
+      if (!s) continue;
+      const subj = String(s.subject || '').trim();
       if (!subj) continue;
       const key = subj.toLowerCase();
       if (!map.has(key)) {
         map.set(key, {
           subject: subj,
-          ce: (s.ce || '').trim(),
+          ce: String(s.ce || '').trim(),
           color: normalizeHexColor(s.color),
         });
       }
@@ -189,7 +191,8 @@ export const SchulkalenderApp: React.FC<SchulkalenderAppProps> = ({
     let referate = 0;
     let klausuren = 0;
     let erledigt = 0;
-    for (const hw of homeworks) {
+    for (const hw of Array.isArray(homeworks) ? homeworks : []) {
+      if (!hw) continue;
       if (hw.completed) {
         erledigt++;
         continue;
@@ -204,30 +207,34 @@ export const SchulkalenderApp: React.FC<SchulkalenderAppProps> = ({
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return homeworks
+    return (Array.isArray(homeworks) ? homeworks : [])
       .filter((h) => {
+        if (!h) return false;
         if (!showCompleted && h.completed) return false;
         const t = getCalendarEntryType(h);
         if (typeFilter !== 'alle' && t !== typeFilter) return false;
         if (selectedDateFilter && h.dueDate !== selectedDateFilter) return false;
         if (!q) return true;
         return (
-          h.title.toLowerCase().includes(q) ||
-          h.subject.toLowerCase().includes(q) ||
-          (h.ce || '').toLowerCase().includes(q) ||
-          (h.notes || '').toLowerCase().includes(q)
+          String(h.title || '').toLowerCase().includes(q) ||
+          String(h.subject || '').toLowerCase().includes(q) ||
+          String(h.ce || '').toLowerCase().includes(q) ||
+          String(h.notes || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
-        if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-        return (a.dueTime || '23:59').localeCompare(b.dueTime || '23:59');
+        const aDue = String(a.dueDate || '');
+        const bDue = String(b.dueDate || '');
+        if (aDue !== bDue) return aDue.localeCompare(bDue);
+        return String(a.dueTime || '23:59').localeCompare(String(b.dueTime || '23:59'));
       });
   }, [homeworks, searchQuery, selectedDateFilter, showCompleted, typeFilter]);
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, HomeworkItem[]>();
-    for (const hw of homeworks) {
+    for (const hw of Array.isArray(homeworks) ? homeworks : []) {
+      if (!hw || !hw.dueDate) continue;
       if (!showCompleted && hw.completed) continue;
       if (typeFilter !== 'alle' && getCalendarEntryType(hw) !== typeFilter) continue;
       const arr = map.get(hw.dueDate) ?? [];

@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         // Strip "; wv" marker for smoother compatibility with web auth/API providers
         String defaultUa = settings.getUserAgentString();
@@ -350,7 +350,8 @@ public class MainActivity extends Activity {
     private WebResourceResponse serveLocalAsset(Uri uri) {
         Map<String, String> headers = new HashMap<>();
         headers.put("Access-Control-Allow-Origin", "*");
-        headers.put("Cache-Control", "no-cache");
+        headers.put("Cache-Control", "no-store, no-cache, must-revalidate");
+        headers.put("Pragma", "no-cache");
 
         String rawPath = uri.getPath();
         String path = rawPath == null ? "" : rawPath;

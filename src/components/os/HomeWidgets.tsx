@@ -134,8 +134,40 @@ function toSecondsOfDay(date: Date): number {
 }
 
 function hhmmToSeconds(hhmm: string): number {
+  if (typeof hhmm !== 'string' || !hhmm.includes(':')) return 0;
   const [h, m] = hhmm.split(':').map(Number);
-  return ((h || 0) * 60 + (m || 0)) * 60;
+  return ((Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0)) * 60;
+}
+
+function safeFormatDateDe(date: Date, withTime = false): string {
+  try {
+    if (withTime) {
+      return new Intl.DateTimeFormat('de-DE', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(date);
+    }
+    return new Intl.DateTimeFormat('de-DE').format(date);
+  } catch {
+    if (withTime) {
+      return `${String(date.getHours()).padStart(2, '0')}:${String(
+        date.getMinutes()
+      ).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
+    }
+    return `${String(date.getDate()).padStart(2, '0')}.${String(
+      date.getMonth() + 1
+    ).padStart(2, '0')}.${date.getFullYear()}`;
+  }
+}
+
+function formatShortDueDate(dueDate: string | undefined): string {
+  if (typeof dueDate !== 'string' || !dueDate.trim()) return '—';
+  const clean = dueDate.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(clean)) {
+    return clean.slice(5, 10).split('-').reverse().join('.');
+  }
+  return clean;
 }
 
 function formatCountdown(totalSeconds: number): string {
@@ -298,7 +330,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
       notebookId: activeNotebook?.id || 'nb',
       pageNumber: 1,
       title: activeNotebook?.name || 'Linierte Mitschrift',
-      dateLabel: new Intl.DateTimeFormat('de-DE').format(now),
+      dateLabel: safeFormatDateDe(now, false),
       paperType: 'liniert',
       paperTone: 'weiss',
       strokes: [],
@@ -1192,7 +1224,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                   {latestNotebookPage?.title || 'Linierte Mitschrift'}
                 </span>
                 <span className="text-slate-500 dark:text-slate-400 font-mono-tabular shrink-0">
-                  {latestNotebookPage?.strokes.length
+                  {Array.isArray(latestNotebookPage?.strokes) && latestNotebookPage.strokes.length > 0
                     ? `${latestNotebookPage.strokes.length} Stiftzüge`
                     : 'Bereit für Stift'}
                 </span>
@@ -1228,11 +1260,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                 </div>
               </div>
               <span className="text-xs font-mono-tabular font-semibold text-slate-700 dark:text-slate-200 shrink-0">
-                {new Intl.DateTimeFormat('de-DE', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                }).format(liveNow)}
+                {safeFormatDateDe(liveNow, true)}
               </span>
             </div>
 
@@ -1641,7 +1669,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                           ? 'Heute'
                           : due.urgency === 'soon'
                           ? 'Morgen'
-                          : hw.dueDate.slice(5).split('-').reverse().join('.')}
+                          : formatShortDueDate(hw.dueDate)}
                       </span>
                     </div>
                   );
@@ -1751,7 +1779,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                               </div>
                             </div>
                             <div className="text-right font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
-                              <div>{hw.dueDate.slice(5).split('-').reverse().join('.')}</div>
+                              <div>{formatShortDueDate(hw.dueDate)}</div>
                               {hw.dueTime && (
                                 <div className="text-[10px] text-slate-400">{hw.dueTime}</div>
                               )}
@@ -1832,7 +1860,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                       </span>
                     </div>
                     <span className="text-slate-500 dark:text-slate-400 font-mono-tabular shrink-0">
-                      {m.notes.length} Eintr.
+                      {Array.isArray(m.notes) ? m.notes.length : 0} Eintr.
                     </span>
                   </div>
                 ))
@@ -2100,7 +2128,7 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                       <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     </div>
                     <div className="flex h-1.5 w-full rounded-full overflow-hidden gap-0.5 bg-slate-200 dark:bg-slate-700">
-                      {gp.members.map((m) => (
+                      {(Array.isArray(gp.members) ? gp.members : []).map((m) => (
                         <span
                           key={m.id}
                           title={m.name}
@@ -2110,7 +2138,8 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                       ))}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
-                      {gp.members.length} Personen · {gp.slides.length} Folien
+                      {Array.isArray(gp.members) ? gp.members.length : 0} Personen ·{' '}
+                      {Array.isArray(gp.slides) ? gp.slides.length : 0} Folien
                     </div>
                   </button>
                 ))}
@@ -2206,8 +2235,10 @@ export const HomeWidgets: React.FC<HomeWidgetsProps> = ({
                           {chat.title}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {chat.messages[chat.messages.length - 1]?.text ||
-                            `${chat.messages.length} Nachrichten`}
+                          {(() => {
+                            const msgs = Array.isArray(chat.messages) ? chat.messages : [];
+                            return msgs[msgs.length - 1]?.text || `${msgs.length} Nachrichten`;
+                          })()}
                         </div>
                       </div>
                       {chat.unreadCount > 0 ? (

@@ -4,6 +4,7 @@ import type {
   DeviceMode,
   GroupPresentation,
   HomeworkItem,
+  HomeworkPriority,
   Notebook,
   NotebookPage,
   OrdnerMappe,
@@ -35,6 +36,9 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDB(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
+  if (typeof indexedDB === 'undefined') {
+    return Promise.reject(new Error('IndexedDB ist in dieser Ansicht nicht verfügbar.'));
+  }
   dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
@@ -123,11 +127,47 @@ function txDone(tx: IDBTransaction): Promise<void> {
 // FACHBUCH (PDF Books & Rendered Page Images)
 // ==========================================
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val && typeof val === 'object' && !Array.isArray(val));
+}
+
+function safeStr(val: unknown, fallback = ''): string {
+  return typeof val === 'string' ? val : fallback;
+}
+
+function safeNum(val: unknown, fallback = 0): number {
+  return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+}
+
+function safeArr<T>(val: unknown): T[] {
+  return Array.isArray(val) ? (val as T[]) : [];
+}
+
+function normalizeBookRecord(raw: unknown): BookRecord | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const pageCount = Math.max(1, safeNum(raw.pageCount, 1));
+  const lastPage = Math.min(pageCount, Math.max(1, safeNum(raw.lastPage, 1)));
+  return {
+    ...(raw as unknown as BookRecord),
+    id: raw.id,
+    title: safeStr(raw.title, 'Fachbuch'),
+    fileName: safeStr(raw.fileName, 'buch.pdf'),
+    pageCount,
+    lastPage,
+    bookmarks: safeArr<number>(raw.bookmarks).filter((n) => typeof n === 'number'),
+    uploadedAt: safeNum(raw.uploadedAt, 0),
+  };
+}
+
 export async function getAllBooks(): Promise<BookRecord[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_BOOKS, 'readonly');
-  const books = await reqToPromise(tx.objectStore(STORE_BOOKS).getAll());
-  return (books as BookRecord[]).sort((a, b) => b.uploadedAt - a.uploadedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_BOOKS).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeBookRecord)
+    .filter((b): b is BookRecord => Boolean(b))
+    .sort((a, b) => b.uploadedAt - a.uploadedAt);
 }
 
 export async function saveBookRecord(book: BookRecord): Promise<void> {
@@ -229,10 +269,58 @@ export async function deleteBook(bookId: string): Promise<void> {
 // COLLEGEBLOCK (Notebooks & Lined Pages)
 // ==========================================
 
+function normalizeNotebookRecord(raw: unknown): Notebook | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    ...(raw as unknown as Notebook),
+    id: raw.id,
+    name: safeStr(raw.name, 'Collegeblock'),
+    color: safeStr(raw.color, '#0284C7'),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
+function normalizeNotebookPageRecord(raw: unknown): NotebookPage | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const pt = raw.paperType;
+  const paperType =
+    pt === 'kariert' || pt === 'blanko' || pt === 'punktiert' || pt === 'liniert'
+      ? pt
+      : 'liniert';
+  const paperTone = raw.paperTone === 'creme' ? 'creme' : 'weiss';
+  return {
+    ...(raw as unknown as NotebookPage),
+    id: raw.id,
+    notebookId: safeStr(raw.notebookId, 'nb_allgemein'),
+    pageNumber: Math.max(1, safeNum(raw.pageNumber, 1)),
+    title: safeStr(raw.title, 'Mitschrift'),
+    dateLabel: safeStr(raw.dateLabel, ''),
+    paperType,
+    paperTone,
+    strokes: safeArr(raw.strokes),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllNotebooks(): Promise<Notebook[]> {
+  if (typeof indexedDB === 'undefined') {
+    return [
+      {
+        id: 'nb_allgemein',
+        name: 'Allgemeiner Collegeblock',
+        color: '#0284C7',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    ];
+  }
   const db = await openDB();
   const tx = db.transaction(STORE_NOTEBOOKS, 'readonly');
-  const list = (await reqToPromise(tx.objectStore(STORE_NOTEBOOKS).getAll())) as Notebook[];
+  const raw = await reqToPromise(tx.objectStore(STORE_NOTEBOOKS).getAll());
+  const list = safeArr<unknown>(raw)
+    .map(normalizeNotebookRecord)
+    .filter((n): n is Notebook => Boolean(n));
   if (list.length === 0) {
     const starter: Notebook = {
       id: 'nb_allgemein',
@@ -269,19 +357,24 @@ export async function deleteNotebook(notebookId: string): Promise<void> {
 export async function getNotebookPages(notebookId: string): Promise<NotebookPage[]> {
   const db = await openDB();
   const tx = db.transaction(STORE_NOTEBOOK_PAGES, 'readonly');
-  const pages = (await reqToPromise(
+  const raw = await reqToPromise(
     tx.objectStore(STORE_NOTEBOOK_PAGES).index('notebookId').getAll(notebookId)
-  )) as NotebookPage[];
-  return pages.sort((a, b) => a.pageNumber - b.pageNumber);
+  );
+  return safeArr<unknown>(raw)
+    .map(normalizeNotebookPageRecord)
+    .filter((p): p is NotebookPage => Boolean(p))
+    .sort((a, b) => a.pageNumber - b.pageNumber);
 }
 
 export async function getAllNotebookPages(): Promise<NotebookPage[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_NOTEBOOK_PAGES, 'readonly');
-  const pages = (await reqToPromise(
-    tx.objectStore(STORE_NOTEBOOK_PAGES).getAll()
-  )) as NotebookPage[];
-  return pages.sort((a, b) => b.updatedAt - a.updatedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_NOTEBOOK_PAGES).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeNotebookPageRecord)
+    .filter((p): p is NotebookPage => Boolean(p))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveNotebookPage(page: NotebookPage): Promise<void> {
@@ -327,12 +420,31 @@ export async function loadDefaultPfaTimetable(): Promise<ScheduleEntry[]> {
   );
 }
 
+function normalizeScheduleEntry(raw: unknown): ScheduleEntry | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const rawDay = safeNum(raw.day, 0);
+  const day = (rawDay >= 0 && rawDay <= 4 ? Math.floor(rawDay) : 0) as ScheduleEntry['day'];
+  return {
+    ...(raw as unknown as ScheduleEntry),
+    id: raw.id,
+    day,
+    startTime: safeStr(raw.startTime, '08:00'),
+    endTime: safeStr(raw.endTime, '08:45'),
+    subject: safeStr(raw.subject, 'Unterricht'),
+    teacher: safeStr(raw.teacher, ''),
+    color: safeStr(raw.color, '#0284C7'),
+  };
+}
+
 export async function replaceTimetableEntries(list: ScheduleEntry[]): Promise<void> {
+  const sanitized = safeArr<unknown>(list)
+    .map(normalizeScheduleEntry)
+    .filter((e): e is ScheduleEntry => Boolean(e));
   const db = await openDB();
   const tx = db.transaction(STORE_TIMETABLE, 'readwrite');
   const store = tx.objectStore(STORE_TIMETABLE);
   store.clear();
-  for (const entry of list) {
+  for (const entry of sanitized) {
     store.put(entry);
   }
   await txDone(tx);
@@ -345,9 +457,17 @@ export async function replaceTimetableEntries(list: ScheduleEntry[]): Promise<vo
 }
 
 export async function getTimetable(): Promise<ScheduleEntry[]> {
+  if (typeof indexedDB === 'undefined') {
+    return [...DEFAULT_TIMETABLE_PFA_26_27B].sort(
+      (a, b) => a.day - b.day || a.startTime.localeCompare(b.startTime)
+    );
+  }
   const db = await openDB();
   const tx = db.transaction(STORE_TIMETABLE, 'readonly');
-  const entries = (await reqToPromise(tx.objectStore(STORE_TIMETABLE).getAll())) as ScheduleEntry[];
+  const raw = await reqToPromise(tx.objectStore(STORE_TIMETABLE).getAll());
+  const entries = safeArr<unknown>(raw)
+    .map(normalizeScheduleEntry)
+    .filter((e): e is ScheduleEntry => Boolean(e));
 
   let alreadySeeded = false;
   try {
@@ -414,11 +534,30 @@ export async function clearTimetable(): Promise<void> {
 // MEIN ORDNER (CE-Fächer Mappen)
 // ==========================================
 
+function normalizeMappeRecord(raw: unknown): OrdnerMappe | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    ...(raw as unknown as OrdnerMappe),
+    id: raw.id,
+    ce: safeStr(raw.ce, 'CE'),
+    subject: safeStr(raw.subject, ''),
+    teacher: safeStr(raw.teacher, ''),
+    color: safeStr(raw.color, '#0284C7'),
+    notes: safeArr(raw.notes),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllMappen(): Promise<OrdnerMappe[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_MAPPEN, 'readonly');
-  const list = (await reqToPromise(tx.objectStore(STORE_MAPPEN).getAll())) as OrdnerMappe[];
-  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_MAPPEN).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeMappeRecord)
+    .filter((m): m is OrdnerMappe => Boolean(m))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveMappe(mappe: OrdnerMappe): Promise<void> {
@@ -440,7 +579,11 @@ const DISMISSED_SUGGESTIONS_KEY = 'lernos_dismissed_mappe_suggestions_v1';
 export function getDismissedMappeSuggestions(): string[] {
   try {
     const raw = localStorage.getItem(DISMISSED_SUGGESTIONS_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string')
+      : [];
   } catch {
     return [];
   }
@@ -461,11 +604,37 @@ export function dismissMappeSuggestion(key: string): void {
 // ARBEITSBLATT SCANNER & DOCS MIRROR
 // ==========================================
 
+function normalizeScannedDocRecord(raw: unknown): ScannedDocRecord | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    ...(raw as unknown as ScannedDocRecord),
+    id: raw.id,
+    title: safeStr(raw.title, 'Dokument'),
+    subject: safeStr(raw.subject, 'Allgemein'),
+    content: safeStr(raw.content, ''),
+    sourceDevice: raw.sourceDevice === 'tablet' ? 'tablet' : 'smartphone',
+    syncStatus:
+      raw.syncStatus === 'pending' ||
+      raw.syncStatus === 'scanning' ||
+      raw.syncStatus === 'synced' ||
+      raw.syncStatus === 'docs_linked' ||
+      raw.syncStatus === 'local'
+        ? raw.syncStatus
+        : 'local',
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllScannedDocs(): Promise<ScannedDocRecord[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_SCANNED_DOCS, 'readonly');
-  const list = (await reqToPromise(tx.objectStore(STORE_SCANNED_DOCS).getAll())) as ScannedDocRecord[];
-  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_SCANNED_DOCS).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeScannedDocRecord)
+    .filter((d): d is ScannedDocRecord => Boolean(d))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveScannedDoc(doc: ScannedDocRecord): Promise<void> {
@@ -486,15 +655,41 @@ export async function deleteScannedDoc(id: string): Promise<void> {
 // HAUSAUFGABEN (Homework Tasks)
 // ==========================================
 
+function normalizeHomeworkItem(raw: unknown): HomeworkItem | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const fallbackDate = new Date().toISOString().slice(0, 10);
+  const dueDate =
+    typeof raw.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dueDate)
+      ? raw.dueDate
+      : fallbackDate;
+  const priority: HomeworkPriority = raw.priority === 'hoch' ? 'hoch' : 'normal';
+  return {
+    ...(raw as unknown as HomeworkItem),
+    id: raw.id,
+    title: safeStr(raw.title, 'Aufgabe'),
+    subject: safeStr(raw.subject, 'Allgemein'),
+    dueDate,
+    priority,
+    completed: Boolean(raw.completed),
+    color: safeStr(raw.color, '#0284C7'),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllHomeworks(): Promise<HomeworkItem[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_HOMEWORKS, 'readonly');
-  const list = (await reqToPromise(tx.objectStore(STORE_HOMEWORKS).getAll())) as HomeworkItem[];
-  return list.sort((a, b) => {
-    if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-    return b.updatedAt - a.updatedAt;
-  });
+  const raw = await reqToPromise(tx.objectStore(STORE_HOMEWORKS).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeHomeworkItem)
+    .filter((h): h is HomeworkItem => Boolean(h))
+    .sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      return b.updatedAt - a.updatedAt;
+    });
 }
 
 export async function saveHomework(item: HomeworkItem): Promise<void> {
@@ -515,11 +710,39 @@ export async function deleteHomework(id: string): Promise<void> {
 // SPICKER (Watch Cheat Sheets)
 // ==========================================
 
+function normalizeSpickerCard(raw: unknown): SpickerCard | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const rawStyle = raw.layoutStyle ?? raw.style;
+  const layoutStyle: SpickerCard['layoutStyle'] =
+    rawStyle === 'kompakt' ||
+    rawStyle === 'formeln' ||
+    rawStyle === 'stichpunkte' ||
+    rawStyle === 'quiz'
+      ? rawStyle
+      : 'kompakt';
+  return {
+    ...(raw as unknown as SpickerCard),
+    id: raw.id,
+    title: safeStr(raw.title, 'Spicker'),
+    subject: safeStr(raw.subject, 'Allgemein'),
+    layoutStyle,
+    accentColor: safeStr(raw.accentColor, '#0EA5E9'),
+    quickFacts: safeArr<string>(raw.quickFacts).filter((x): x is string => typeof x === 'string'),
+    sections: safeArr(raw.sections),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllSpickerCards(): Promise<SpickerCard[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_SPICKER, 'readonly');
-  const list = (await reqToPromise(tx.objectStore(STORE_SPICKER).getAll())) as SpickerCard[];
-  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_SPICKER).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeSpickerCard)
+    .filter((s): s is SpickerCard => Boolean(s))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveSpickerCard(card: SpickerCard): Promise<void> {
@@ -537,11 +760,14 @@ export async function deleteSpickerCard(id: string): Promise<void> {
 }
 
 export async function replaceSpickerCards(cards: SpickerCard[]): Promise<void> {
+  const sanitized = safeArr<unknown>(cards)
+    .map(normalizeSpickerCard)
+    .filter((s): s is SpickerCard => Boolean(s));
   const db = await openDB();
   const tx = db.transaction(STORE_SPICKER, 'readwrite');
   const store = tx.objectStore(STORE_SPICKER);
   store.clear();
-  for (const c of cards) {
+  for (const c of sanitized) {
     store.put(c);
   }
   await txDone(tx);
@@ -551,13 +777,30 @@ export async function replaceSpickerCards(cards: SpickerCard[]): Promise<void> {
 // GRUPPENARBEIT (AI PowerPoint Decks)
 // ==========================================
 
+function normalizeGroupPresentation(raw: unknown): GroupPresentation | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    ...(raw as unknown as GroupPresentation),
+    id: raw.id,
+    title: safeStr(raw.title, 'Präsentation'),
+    subject: safeStr(raw.subject, 'Allgemein'),
+    topicPrompt: safeStr(raw.topicPrompt ?? raw.topic, ''),
+    members: safeArr(raw.members),
+    slides: safeArr(raw.slides),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllGroupPresentations(): Promise<GroupPresentation[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_GRUPPENARBEIT, 'readonly');
-  const list = (await reqToPromise(
-    tx.objectStore(STORE_GRUPPENARBEIT).getAll()
-  )) as GroupPresentation[];
-  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  const raw = await reqToPromise(tx.objectStore(STORE_GRUPPENARBEIT).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeGroupPresentation)
+    .filter((gp): gp is GroupPresentation => Boolean(gp))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function saveGroupPresentation(deck: GroupPresentation): Promise<void> {
@@ -578,13 +821,31 @@ export async function deleteGroupPresentation(id: string): Promise<void> {
 // WHATSAPP (Ausgewählte Chats, Stumm)
 // ==========================================
 
+function normalizeWhatsAppChat(raw: unknown): WhatsAppChatThread | null {
+  if (!isPlainRecord(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    ...(raw as unknown as WhatsAppChatThread),
+    id: raw.id,
+    title: safeStr(raw.title, 'Chat'),
+    selected: Boolean(raw.selected),
+    soundMuted: raw.soundMuted !== false,
+    messages: safeArr(raw.messages),
+    unreadCount: safeNum(raw.unreadCount, 0),
+    lastMessageAt: safeNum(raw.lastMessageAt, 0),
+    createdAt: safeNum(raw.createdAt, 0),
+    updatedAt: safeNum(raw.updatedAt, 0),
+  };
+}
+
 export async function getAllWhatsAppChats(): Promise<WhatsAppChatThread[]> {
+  if (typeof indexedDB === 'undefined') return [];
   const db = await openDB();
   const tx = db.transaction(STORE_WHATSAPP, 'readonly');
-  const list = (await reqToPromise(
-    tx.objectStore(STORE_WHATSAPP).getAll()
-  )) as WhatsAppChatThread[];
-  return list.sort((a, b) => (b.lastMessageAt || b.updatedAt) - (a.lastMessageAt || a.updatedAt));
+  const raw = await reqToPromise(tx.objectStore(STORE_WHATSAPP).getAll());
+  return safeArr<unknown>(raw)
+    .map(normalizeWhatsAppChat)
+    .filter((wa): wa is WhatsAppChatThread => Boolean(wa))
+    .sort((a, b) => (b.lastMessageAt || b.updatedAt) - (a.lastMessageAt || a.updatedAt));
 }
 
 export async function saveWhatsAppChat(chat: WhatsAppChatThread): Promise<void> {
@@ -689,13 +950,21 @@ export function loadOsSettings(): OsSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
-      return {
-        theme: 'light',
-        deviceMode: 'auto',
-        activeBookId: null,
-        activeNotebookId: null,
-        ...JSON.parse(raw),
-      };
+      const parsed: unknown = JSON.parse(raw);
+      if (isPlainRecord(parsed)) {
+        const theme: ThemeMode = parsed.theme === 'dark' ? 'dark' : 'light';
+        const deviceMode: DeviceMode =
+          parsed.deviceMode === 'tablet' || parsed.deviceMode === 'smartphone'
+            ? parsed.deviceMode
+            : 'auto';
+        return {
+          theme,
+          deviceMode,
+          activeBookId: typeof parsed.activeBookId === 'string' ? parsed.activeBookId : null,
+          activeNotebookId:
+            typeof parsed.activeNotebookId === 'string' ? parsed.activeNotebookId : null,
+        };
+      }
     }
   } catch {
     // ignore
@@ -755,6 +1024,9 @@ export async function resetAllLernOsStorage(): Promise<void> {
 }
 
 export async function ensureCleanZeroStateMigration(): Promise<void> {
+  if (typeof indexedDB === 'undefined') {
+    return;
+  }
   try {
     if (localStorage.getItem(CLEAN_ZERO_RESET_KEY) === '1') {
       return;

@@ -71,8 +71,8 @@ function normalizeText(val: string | undefined): string {
 }
 
 export function formatMappeTitle(ce: string, teacher: string): string {
-  const cleanCe = ce.trim() || 'CE';
-  const cleanTeacher = teacher.trim() || 'Ohne Lehrkraft';
+  const cleanCe = String(ce ?? '').trim() || 'CE';
+  const cleanTeacher = String(teacher ?? '').trim() || 'Ohne Lehrkraft';
   return `${cleanCe} - ${cleanTeacher}`;
 }
 
@@ -109,19 +109,24 @@ export function computeMissingScheduleMappen(
   mappen: OrdnerMappe[],
   dismissedKeys: string[]
 ): ScheduleMappeSuggestion[] {
+  const safeEntries = Array.isArray(scheduleEntries) ? scheduleEntries : [];
+  const safeMappen = Array.isArray(mappen) ? mappen : [];
+  const safeDismissed = Array.isArray(dismissedKeys) ? dismissedKeys : [];
   const seen = new Set<string>();
   const suggestions: ScheduleMappeSuggestion[] = [];
 
-  for (const entry of scheduleEntries) {
-    const subj = entry.subject.trim();
-    const ce = (entry.ce?.trim() || `CE ${subj}`).trim();
-    const teacher = entry.teacher.trim() || 'Lehrkraft';
+  for (const entry of safeEntries) {
+    if (!entry) continue;
+    const subj = String(entry.subject ?? '').trim();
+    const ce = (String(entry.ce ?? '').trim() || `CE ${subj}`).trim();
+    const teacher = String(entry.teacher ?? '').trim() || 'Lehrkraft';
     const key = `${normalizeText(subj)}::${normalizeText(entry.teacher)}`;
 
-    if (!subj || seen.has(key) || dismissedKeys.includes(key)) continue;
+    if (!subj || seen.has(key) || safeDismissed.includes(key)) continue;
     seen.add(key);
 
-    const exists = mappen.some((m) => {
+    const exists = safeMappen.some((m) => {
+      if (!m) return false;
       const mCe = normalizeText(m.ce);
       const mSubj = normalizeText(m.subject);
       const mTeacher = normalizeText(m.teacher);

@@ -58,18 +58,20 @@ export function formatDueDateLabel(dueDate: string, now = new Date()): {
 } {
   const today = getTodayIsoDate(now);
   const tomorrow = addDaysIsoDate(1, now);
+  const raw = typeof dueDate === 'string' ? dueDate.trim() : '';
+  const safeDate = /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : today;
 
-  if (dueDate < today) {
-    const [y, m, d] = dueDate.split('-');
+  if (safeDate < today) {
+    const [y = '', m = '', d = ''] = safeDate.split('-');
     return { label: `Überfällig (${d}.${m}.${y})`, urgency: 'overdue' };
   }
-  if (dueDate === today) {
+  if (safeDate === today) {
     return { label: 'Heute fällig', urgency: 'today' };
   }
-  if (dueDate === tomorrow) {
+  if (safeDate === tomorrow) {
     return { label: 'Morgen fällig', urgency: 'soon' };
   }
-  const [y, m, d] = dueDate.split('-');
+  const [y = '', m = '', d = ''] = safeDate.split('-');
   return { label: `${d}.${m}.${y}`, urgency: 'normal' };
 }
 
@@ -105,26 +107,28 @@ export const HausaufgabenApp: React.FC<HausaufgabenAppProps> = ({
 
   const subjectPresets = useMemo(() => {
     const map = new Map<string, { subject: string; ce: string; color: string }>();
-    for (const m of mappen) {
-      const subj = (m.subject || m.ce).trim();
+    for (const m of Array.isArray(mappen) ? mappen : []) {
+      if (!m) continue;
+      const subj = String(m.subject || m.ce || '').trim();
       if (!subj) continue;
       const key = subj.toLowerCase();
       if (!map.has(key)) {
         map.set(key, {
           subject: subj,
-          ce: m.ce.trim(),
+          ce: String(m.ce || '').trim(),
           color: normalizeHexColor(m.color),
         });
       }
     }
-    for (const s of scheduleEntries) {
-      const subj = s.subject.trim();
+    for (const s of Array.isArray(scheduleEntries) ? scheduleEntries : []) {
+      if (!s) continue;
+      const subj = String(s.subject || '').trim();
       if (!subj) continue;
       const key = subj.toLowerCase();
       if (!map.has(key)) {
         map.set(key, {
           subject: subj,
-          ce: (s.ce || '').trim(),
+          ce: String(s.ce || '').trim(),
           color: normalizeHexColor(s.color),
         });
       }
@@ -134,8 +138,9 @@ export const HausaufgabenApp: React.FC<HausaufgabenAppProps> = ({
 
   const uniqueHomeworkSubjects = useMemo(() => {
     const set = new Set<string>();
-    for (const hw of homeworks) {
-      if (hw.subject.trim()) set.add(hw.subject.trim());
+    for (const hw of Array.isArray(homeworks) ? homeworks : []) {
+      const subj = String(hw?.subject || '').trim();
+      if (subj) set.add(subj);
     }
     return Array.from(set);
   }, [homeworks]);

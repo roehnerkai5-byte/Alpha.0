@@ -386,19 +386,23 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
   useEffect(() => {
     let cancelled = false;
     const initAndLoad = async () => {
-      await ensureCleanZeroStateMigration();
-      if (cancelled) return;
-      await Promise.all([
-        refreshBooks(),
-        refreshNotebooks(),
-        refreshTimetable(),
-        refreshMappen(),
-        refreshScannedDocs(),
-        refreshHomeworks(),
-        refreshSpickers(),
-        refreshGroupPresentations(),
-        refreshWhatsAppChats(),
-      ]);
+      try {
+        await ensureCleanZeroStateMigration();
+        if (cancelled) return;
+        await Promise.all([
+          refreshBooks(),
+          refreshNotebooks(),
+          refreshTimetable(),
+          refreshMappen(),
+          refreshScannedDocs(),
+          refreshHomeworks(),
+          refreshSpickers(),
+          refreshGroupPresentations(),
+          refreshWhatsAppChats(),
+        ]);
+      } catch (err) {
+        console.error('LernOS initial load error:', err);
+      }
     };
     void initAndLoad();
     return () => {
@@ -732,8 +736,11 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
       const localList = await getAllHomeworks();
       const localById = new Map(localList.map((h) => [h.id, h]));
       for (const item of payload.homeworks) {
+        if (!item || typeof item.id !== 'string' || typeof item.title !== 'string') {
+          continue;
+        }
         const localMatch = localById.get(item.id);
-        if (!localMatch || localMatch.updatedAt <= item.updatedAt) {
+        if (!localMatch || localMatch.updatedAt <= (Number(item.updatedAt) || 0)) {
           await saveHomework(item);
         }
       }
@@ -795,7 +802,8 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
         });
         if (matching.length === 0) continue;
 
-        const existingIds = new Set(chat.messages.map((m) => m.id));
+        const safeMsgs = Array.isArray(chat.messages) ? chat.messages : [];
+        const existingIds = new Set(safeMsgs.map((m) => m.id));
         const newMsgs: WhatsAppMessage[] = matching
           .filter((ev) => !existingIds.has(ev.id))
           .map((ev) => ({
@@ -809,7 +817,7 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
           }));
 
         if (newMsgs.length > 0) {
-          const merged = [...chat.messages, ...newMsgs].sort(
+          const merged = [...safeMsgs, ...newMsgs].sort(
             (a, b) => a.timestamp - b.timestamp
           );
           await saveWhatsAppChat({
@@ -1625,7 +1633,8 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
               const localNotesById = new Map(
                 (localMatch?.notes ?? []).map((ln) => [ln.id, ln])
               );
-              const mergedNotes = cm.notes.map((cn) => {
+              const incomingNotes = Array.isArray(cm?.notes) ? cm.notes : [];
+              const mergedNotes = incomingNotes.map((cn) => {
                 const ln = localNotesById.get(cn.id);
                 return {
                   ...cn,
@@ -2051,24 +2060,28 @@ export const LernOsWorkspace: React.FC<LernOsWorkspaceProps> = ({
     setSplitMode(true);
   };
 
-  const formattedClock = useMemo(
-    () =>
-      new Intl.DateTimeFormat('de-DE', {
+  const formattedClock = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('de-DE', {
         hour: '2-digit',
         minute: '2-digit',
-      }).format(now),
-    [now]
-  );
+      }).format(now);
+    } catch {
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+  }, [now]);
 
-  const formattedDate = useMemo(
-    () =>
-      new Intl.DateTimeFormat('de-DE', {
+  const formattedDate = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('de-DE', {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
-      }).format(now),
-    [now]
-  );
+      }).format(now);
+    } catch {
+      return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.`;
+    }
+  }, [now]);
 
   const liveSchedule = useMemo(
     () => getLiveScheduleStatus(scheduleEntries, now),

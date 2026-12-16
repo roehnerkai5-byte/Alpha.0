@@ -218,7 +218,22 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
 }) => {
   const isOnline = useOnlineStatus();
   const embeddedApk = isEmbeddedApkHost();
-  const activeDoc = scannedDocs.find((d) => d.id === activeDocId) ?? scannedDocs[0] ?? null;
+  const safeDocs = Array.isArray(scannedDocs)
+    ? scannedDocs.filter((d): d is ScannedDocRecord => Boolean(d && d.id))
+    : [];
+  const safeMappen = Array.isArray(mappen)
+    ? mappen.filter((m): m is OrdnerMappe => Boolean(m && m.id))
+    : [];
+  const safeNotebooks = Array.isArray(notebooks)
+    ? notebooks.filter((nb): nb is Notebook => Boolean(nb && nb.id))
+    : [];
+  const safeNotebookPages = Array.isArray(notebookPages)
+    ? notebookPages.filter((p): p is NotebookPage => Boolean(p && p.id))
+    : [];
+  const safePairRequests = Array.isArray(pairRequests)
+    ? pairRequests.filter((r): r is LivePairRequest => Boolean(r && typeof r === 'object'))
+    : [];
+  const activeDoc = safeDocs.find((d) => d.id === activeDocId) ?? safeDocs[0] ?? null;
 
   const [editTitle, setEditTitle] = useState(activeDoc?.title ?? '');
   const [editSubject, setEditSubject] = useState(activeDoc?.subject ?? '');
@@ -310,12 +325,14 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
       return;
     }
     if (activePageIndex === 0) {
-      setDraftStrokes(activeDoc.worksheetStrokes ?? []);
-      setDraftNotes(activeDoc.worksheetNotes ?? []);
+      setDraftStrokes(Array.isArray(activeDoc.worksheetStrokes) ? activeDoc.worksheetStrokes : []);
+      setDraftNotes(Array.isArray(activeDoc.worksheetNotes) ? activeDoc.worksheetNotes : []);
     } else {
-      const ep = activeDoc.extraPages?.[activePageIndex - 1];
-      setDraftStrokes(ep?.worksheetStrokes ?? []);
-      setDraftNotes(ep?.worksheetNotes ?? []);
+      const ep = Array.isArray(activeDoc.extraPages)
+        ? activeDoc.extraPages[activePageIndex - 1]
+        : undefined;
+      setDraftStrokes(Array.isArray(ep?.worksheetStrokes) ? ep.worksheetStrokes : []);
+      setDraftNotes(Array.isArray(ep?.worksheetNotes) ? ep.worksheetNotes : []);
     }
   }, [activeDoc?.id, activeDoc?.updatedAt, activePageIndex]);
 
@@ -1171,7 +1188,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
     try {
       const files = await listGoogleDocsFiles(googleAccessToken);
       for (const f of files.slice(0, 6)) {
-        const exists = scannedDocs.some((d) => d.googleDocId === f.id);
+        const exists = safeDocs.some((d) => d.googleDocId === f.id);
         if (!exists) {
           const remote = await fetchGoogleDocContent(googleAccessToken, f.id);
           const imported: ScannedDocRecord = {
@@ -1386,13 +1403,13 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
 
   const handleStapleToMappe = async (mappeId: string) => {
     if (!activeDoc) return;
-    const target = mappen.find((m) => m.id === mappeId);
+    const target = safeMappen.find((m) => m.id === mappeId);
     if (!target) return;
     setStapleBusy(true);
     setErrorMsg(null);
     try {
-      const extraImages = (activeDoc.extraPages ?? [])
-        .map((ep) => ep.annotatedImageDataUrl || ep.imageDataUrl)
+      const extraImages = (Array.isArray(activeDoc.extraPages) ? activeDoc.extraPages : [])
+        .map((ep) => ep?.annotatedImageDataUrl || ep?.imageDataUrl)
         .filter((u): u is string => Boolean(u));
       const note: MappeNote = {
         id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
@@ -1400,13 +1417,13 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
         content: editContent.trim() || `Fach: ${editSubject.trim() || activeDoc.subject}`,
         imageDataUrl: activeDoc.annotatedImageDataUrl || activeDoc.imageDataUrl,
         extraPageImages: extraImages.length > 0 ? extraImages : undefined,
-        attachedPages: activeDoc.attachedPages,
+        attachedPages: Array.isArray(activeDoc.attachedPages) ? activeDoc.attachedPages : undefined,
         attachmentType: 'scan',
         createdAt: Date.now(),
       };
       const updatedMappe: OrdnerMappe = {
         ...target,
-        notes: [note, ...target.notes],
+        notes: [note, ...(Array.isArray(target.notes) ? target.notes : [])],
         updatedAt: Date.now(),
       };
       await saveMappe(updatedMappe);
@@ -1423,7 +1440,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
     }
   };
 
-  const pendingQueueDocs = scannedDocs.filter(
+  const pendingQueueDocs = safeDocs.filter(
     (d) => d.syncStatus === 'pending' || d.syncStatus === 'local'
   );
 
@@ -1450,10 +1467,10 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
     }
   };
 
-  const activePendingRequest = pairRequests.find(
+  const activePendingRequest = safePairRequests.find(
     (r) => r.status === 'pending' && r.fromDevice === currentDeviceRole
   );
-  const incomingPairForMe = pairRequests.find(
+  const incomingPairForMe = safePairRequests.find(
     (r) => r.status === 'pending' && r.fromDevice !== currentDeviceRole
   );
 
@@ -1545,22 +1562,26 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
   const rankedCollegeblockPages = rankCollegeblockPagesForWorksheet(
     editTitle || activeDoc?.title || '',
     editSubject || activeDoc?.subject || '',
-    notebooks,
-    notebookPages
+    safeNotebooks,
+    safeNotebookPages
   );
 
+  const activeExtraPages = Array.isArray(activeDoc?.extraPages) ? activeDoc.extraPages : [];
+  const activeAttachedPages = Array.isArray(activeDoc?.attachedPages)
+    ? activeDoc.attachedPages
+    : [];
   const totalWorksheetPages = activeDoc
-    ? (activeDoc.imageDataUrl ? 1 : 0) + (activeDoc.extraPages?.length ?? 0)
+    ? (activeDoc.imageDataUrl ? 1 : 0) + activeExtraPages.length
     : 0;
   const currentWorksheetBaseImage =
     activeDoc && activePageIndex === 0
       ? activeDoc.imageDataUrl
-      : activeDoc?.extraPages?.[activePageIndex - 1]?.imageDataUrl;
+      : activeExtraPages[activePageIndex - 1]?.imageDataUrl;
   const currentWorksheetDisplayImage =
     activeDoc && activePageIndex === 0
       ? activeDoc.annotatedImageDataUrl || activeDoc.imageDataUrl
-      : activeDoc?.extraPages?.[activePageIndex - 1]?.annotatedImageDataUrl ||
-        activeDoc?.extraPages?.[activePageIndex - 1]?.imageDataUrl;
+      : activeExtraPages[activePageIndex - 1]?.annotatedImageDataUrl ||
+        activeExtraPages[activePageIndex - 1]?.imageDataUrl;
 
   // ========================================================
   // DEDICATED PHONE SCANNER APP MODE (PWA / ?mode=scanner)
@@ -2061,7 +2082,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     {activeDoc.title}
                   </div>
                 </div>
-                {activeDoc.dueDate && (
+                {typeof activeDoc.dueDate === 'string' && activeDoc.dueDate && (
                   <span className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono-tabular font-semibold shrink-0">
                     {activeDoc.dueDate.split('-').reverse().join('.')}
                   </span>
@@ -2125,12 +2146,12 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
           )}
 
           {/* Recent Mobile Scans */}
-          {scannedDocs.length > 0 && (
+          {safeDocs.length > 0 && (
             <div className="space-y-2 pt-2">
               <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Zuletzt gesendet ({scannedDocs.length})
+                Zuletzt gesendet ({safeDocs.length})
               </div>
-              {scannedDocs.slice(0, 5).map((doc) => (
+              {safeDocs.slice(0, 5).map((doc) => (
                 <div
                   key={doc.id}
                   className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between gap-2"
@@ -2693,12 +2714,12 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
               </div>
             )}
 
-            {scannedDocs.length === 0 ? (
+            {safeDocs.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
                 Noch keine Arbeitsblätter gescannt.
               </p>
             ) : (
-              scannedDocs.map((doc) => {
+              safeDocs.map((doc) => {
                 const selected = activeDoc?.id === doc.id;
                 return (
                   <div
@@ -2922,10 +2943,10 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     className="min-h-[40px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <Paperclip className="w-3.5 h-3.5 shrink-0" />
-                    <span>
+                      <span>
                       Blatt anheften
-                      {(activeDoc.attachedPages?.length ?? 0) > 0
-                        ? ` (${activeDoc.attachedPages?.length})`
+                      {activeAttachedPages.length > 0
+                        ? ` (${activeAttachedPages.length})`
                         : ''}
                     </span>
                   </button>
@@ -2942,11 +2963,11 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     </button>
                   )}
 
-                  {mappen.length > 0 && (
+                  {safeMappen.length > 0 && (
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedMappeId(mappen[0]?.id ?? '');
+                        setSelectedMappeId(safeMappen[0]?.id ?? '');
                         setShowStapleModal(true);
                       }}
                       className="min-h-[40px] px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
@@ -3183,7 +3204,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                               editTitle.trim() || activeDoc.title,
                               editSubject.trim() || activeDoc.subject
                             )}
-                          {activeDoc.dueDate
+                          {typeof activeDoc.dueDate === 'string' && activeDoc.dueDate
                             ? ` · Abgabe: ${activeDoc.dueDate.split('-').reverse().join('.')}`
                             : ''}
                         </div>
@@ -3342,7 +3363,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     <Paperclip className="w-4 h-4 text-amber-600 shrink-0" />
                     <span className="text-sm font-semibold text-slate-900 dark:text-white">
                       Mit Büroklammer angeheftete Collegeblock-Blätter (
-                      {activeDoc.attachedPages?.length ?? 0})
+                      {activeAttachedPages.length})
                     </span>
                   </div>
                   <button
@@ -3358,7 +3379,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                   </button>
                 </div>
 
-                {!activeDoc.attachedPages || activeDoc.attachedPages.length === 0 ? (
+                {activeAttachedPages.length === 0 ? (
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Noch keine Collegeblock-Blätter an dieses Arbeitsblatt geheftet. Tippe auf
                     „Passendes Blatt anheften“, um eigene Mitschriften direkt mit einer Büroklammer
@@ -3366,7 +3387,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {activeDoc.attachedPages.map((att) => (
+                    {activeAttachedPages.map((att) => (
                       <div
                         key={att.id}
                         className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-2.5 flex items-start gap-3"
@@ -3705,7 +3726,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
             </div>
 
             <div className="space-y-1.5 max-h-56 overflow-y-auto os-scroll pr-1">
-              {mappen.map((m) => {
+              {safeMappen.map((m) => {
                 const selected = m.id === selectedMappeId;
                 return (
                   <button
@@ -3721,7 +3742,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0"
-                        style={{ backgroundColor: m.color }}
+                        style={{ backgroundColor: m.color || '#0284C7' }}
                       >
                         <Folder className="w-3.5 h-3.5" />
                       </span>
@@ -3730,7 +3751,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                           {m.ce} - {m.teacher}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {m.subject} · {m.notes.length} Eintr.
+                          {m.subject} · {Array.isArray(m.notes) ? m.notes.length : 0} Eintr.
                         </div>
                       </div>
                     </div>

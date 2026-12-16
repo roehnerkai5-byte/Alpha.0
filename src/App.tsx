@@ -20,15 +20,19 @@ import {
   type ApkStatus,
 } from './components/netffly/ApkDownloadSection';
 import { COOLZZ_LOGO_SRC, LernOsLogo } from './components/netffly/LernOsLogo';
+import { LernOsWorkspace } from './components/os/LernOsWorkspace';
 import { StartupIntro } from './components/os/StartupIntro';
 import { WatchWorkspace } from './components/os/WatchWorkspace';
 
-const AdminPortalView = lazy(() =>
-  import('./components/netffly/AdminPortalView').then((m) => ({ default: m.AdminPortalView }))
-);
-const LernOsWorkspace = lazy(() =>
-  import('./components/os/LernOsWorkspace').then((m) => ({ default: m.LernOsWorkspace }))
-);
+const AdminPortalView = lazy(async () => {
+  try {
+    const m = await import('./components/netffly/AdminPortalView');
+    return { default: m.AdminPortalView };
+  } catch {
+    const m = await import('./components/netffly/AdminPortalView');
+    return { default: m.AdminPortalView };
+  }
+});
 
 const TABLET_IMG = '/src/assets/images/lernos_tablet_study_1797266451439.jpg';
 const SCANNER_IMG = '/src/assets/images/worksheet_scanner_hero_1796931379995.jpg';
@@ -134,51 +138,65 @@ type AppView =
 
 function resolveAppViewFromLocation(): AppView {
   if (typeof window === 'undefined') return { kind: 'portal' };
-  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-  const params = new URLSearchParams(window.location.search);
-  const modeParam = (params.get('mode') || '').trim().toLowerCase();
-  const deviceParam = (params.get('device') || '').trim().toLowerCase();
+  try {
+    const pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    const params = new URLSearchParams(window.location.search);
+    const modeParam = (params.get('mode') || '').trim().toLowerCase();
+    const deviceParam = (params.get('device') || '').trim().toLowerCase();
 
-  const normalizedPath = pathname.toLowerCase();
-  if (normalizedPath === '/admin') {
-    return { kind: 'admin', tab: 'overview' };
-  }
-  if (normalizedPath === '/aaa') {
-    return { kind: 'admin', tab: 'aaa' };
-  }
-  if (modeParam === 'scanner' || normalizedPath === '/scanner') {
-    return { kind: 'lernos', mode: 'scanner' };
-  }
-  if (
-    modeParam === 'watch' ||
-    deviceParam === 'watch' ||
-    normalizedPath === '/watch' ||
-    normalizedPath === '/uhr' ||
-    normalizedPath === '/lernos-watch'
-  ) {
-    return { kind: 'lernos', mode: 'watch' };
-  }
-  if (deviceParam === 'tablet' || modeParam === 'tablet' || normalizedPath === '/tablet') {
-    return { kind: 'lernos', mode: 'tablet' };
-  }
-  if (deviceParam === 'smartphone' || modeParam === 'smartphone' || normalizedPath === '/handy') {
-    return { kind: 'lernos', mode: 'smartphone' };
-  }
-  if (normalizedPath === '/lernos' || normalizedPath === '/lernios') {
-    return { kind: 'lernos', mode: 'auto' };
+    const normalizedPath = pathname.toLowerCase();
+    if (normalizedPath === '/admin') {
+      return { kind: 'admin', tab: 'overview' };
+    }
+    if (normalizedPath === '/aaa') {
+      return { kind: 'admin', tab: 'aaa' };
+    }
+    if (
+      modeParam === 'scanner' ||
+      modeParam === 'scan' ||
+      normalizedPath === '/scanner' ||
+      normalizedPath === '/scan'
+    ) {
+      return { kind: 'lernos', mode: 'scanner' };
+    }
+    if (
+      modeParam === 'watch' ||
+      deviceParam === 'watch' ||
+      normalizedPath === '/watch' ||
+      normalizedPath === '/uhr' ||
+      normalizedPath === '/lernos-watch'
+    ) {
+      return { kind: 'lernos', mode: 'watch' };
+    }
+    if (deviceParam === 'tablet' || modeParam === 'tablet' || normalizedPath === '/tablet') {
+      return { kind: 'lernos', mode: 'tablet' };
+    }
+    if (deviceParam === 'smartphone' || modeParam === 'smartphone' || normalizedPath === '/handy') {
+      return { kind: 'lernos', mode: 'smartphone' };
+    }
+    if (normalizedPath === '/lernos' || normalizedPath === '/lernios') {
+      return { kind: 'lernos', mode: 'auto' };
+    }
+  } catch {
+    // ignore malformed location
   }
   return { kind: 'portal' };
 }
 
 export function App() {
   const [appView, setAppView] = useState<AppView>(() => resolveAppViewFromLocation());
-  const [introDone, setIntroDone] = useState<boolean>(
-    () =>
-      typeof window !== 'undefined' &&
-      (new URLSearchParams(window.location.search).get('auth') === 'google' ||
-        resolveAppViewFromLocation().kind === 'lernos' &&
-          (resolveAppViewFromLocation() as { kind: 'lernos'; mode: LernOsMode }).mode === 'watch')
-  );
+  const [introDone, setIntroDone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const initialView = resolveAppViewFromLocation();
+      return (
+        new URLSearchParams(window.location.search).get('auth') === 'google' ||
+        (initialView.kind === 'lernos' && initialView.mode === 'watch')
+      );
+    } catch {
+      return false;
+    }
+  });
   // Admin Bearer token lives strictly in React memory (never persisted to browser storage)
   const [adminToken, setAdminToken] = useState<string>('');
 
@@ -256,27 +274,31 @@ export function App() {
   }, [loadApkStatus]);
 
   useEffect(() => {
-    if (appView.kind !== 'lernos') {
-      document.documentElement.classList.add('dark');
-    }
-    const isWatch = appView.kind === 'lernos' && appView.mode === 'watch';
-    document.title = isWatch
-      ? '$coolZz.HooD Watch'
-      : '$coolZz.HooD — Digitaler Lern-Arbeitsplatz & Android-Apps';
-    const targetManifest = isWatch
-      ? '/manifest-watch.webmanifest'
-      : '/manifest.webmanifest';
-    const links = document.head.querySelectorAll('link[rel="manifest"]');
-    if (links.length === 0) {
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = targetManifest;
-      document.head.appendChild(link);
-    } else {
-      links[0].setAttribute('href', targetManifest);
-      for (let i = 1; i < links.length; i += 1) {
-        links[i].remove();
+    try {
+      if (appView.kind !== 'lernos') {
+        document.documentElement.classList.add('dark');
       }
+      const isWatch = appView.kind === 'lernos' && appView.mode === 'watch';
+      document.title = isWatch
+        ? '$coolZz.HooD Watch'
+        : '$coolZz.HooD — Digitaler Lern-Arbeitsplatz & Android-Apps';
+      const targetManifest = isWatch
+        ? '/manifest-watch.webmanifest'
+        : '/manifest.webmanifest';
+      const links = document.head.querySelectorAll('link[rel="manifest"]');
+      if (links.length === 0) {
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = targetManifest;
+        document.head.appendChild(link);
+      } else {
+        links[0].setAttribute('href', targetManifest);
+        for (let i = 1; i < links.length; i += 1) {
+          links[i].remove();
+        }
+      }
+    } catch {
+      // ignore DOM manifest errors in constrained WebViews
     }
   }, [appView]);
 
@@ -420,19 +442,11 @@ export function App() {
         {!introDone && (
           <StartupIntro deviceHint={introDeviceHint} onComplete={handleCompleteIntro} />
         )}
-        <Suspense
-          fallback={
-            <div className="min-h-screen bg-[#07080c] text-slate-200 flex items-center justify-center text-sm">
-              $coolZz.HooD wird gestartet…
-            </div>
-          }
-        >
-          <LernOsWorkspace
-            key={appView.mode}
-            initialMode={appView.mode}
-            onExitToPortal={navigateToHome}
-          />
-        </Suspense>
+        <LernOsWorkspace
+          key={appView.mode}
+          initialMode={appView.mode}
+          onExitToPortal={navigateToHome}
+        />
       </>
     );
   }

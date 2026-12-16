@@ -89,7 +89,7 @@ export function drawPaperBackground(
 }
 
 export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
-  if (stroke.points.length === 0) return;
+  if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) return;
 
   ctx.save();
   ctx.lineCap = 'round';
@@ -175,11 +175,12 @@ export function renderNotebookPageToDataUrl(
 
   drawPaperBackground(ctx, page.paperType, page.paperTone);
 
-  for (const s of page.strokes) {
-    if (s.tool === 'highlighter') drawStroke(ctx, s);
+  const strokes = Array.isArray(page?.strokes) ? page.strokes : [];
+  for (const s of strokes) {
+    if (s?.tool === 'highlighter') drawStroke(ctx, s);
   }
-  for (const s of page.strokes) {
-    if (s.tool !== 'highlighter') drawStroke(ctx, s);
+  for (const s of strokes) {
+    if (s && s.tool !== 'highlighter') drawStroke(ctx, s);
   }
 
   ctx.fillStyle = '#334155';

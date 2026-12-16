@@ -17,8 +17,9 @@ export function isWeekendToday(now: Date = new Date()): boolean {
 }
 
 function toMinutes(hhmm: string): number {
+  if (typeof hhmm !== 'string' || !hhmm.includes(':')) return 0;
   const [h, m] = hhmm.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
 export interface LiveScheduleStatus {
@@ -32,13 +33,14 @@ export function getLiveScheduleStatus(
   entries: ScheduleEntry[],
   now: Date = new Date()
 ): LiveScheduleStatus {
+  const safeEntries = Array.isArray(entries) ? entries : [];
   const jsDay = now.getDay();
   const isWeekend = jsDay === 0 || jsDay === 6;
   const targetDay: ScheduleDay = isWeekend ? 0 : ((jsDay - 1) as ScheduleDay);
 
-  const todayEntries = entries
-    .filter((e) => e.day === targetDay)
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const todayEntries = safeEntries
+    .filter((e) => Boolean(e) && e.day === targetDay)
+    .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
 
   if (isWeekend) {
     return {
@@ -53,11 +55,13 @@ export function getLiveScheduleStatus(
 
   const currentLesson =
     todayEntries.find(
-      (e) => nowMins >= toMinutes(e.startTime) && nowMins < toMinutes(e.endTime)
+      (e) =>
+        nowMins >= toMinutes(String(e.startTime || '')) &&
+        nowMins < toMinutes(String(e.endTime || ''))
     ) ?? null;
 
   const nextLesson =
-    todayEntries.find((e) => toMinutes(e.startTime) > nowMins) ?? null;
+    todayEntries.find((e) => toMinutes(String(e.startTime || '')) > nowMins) ?? null;
 
   return {
     currentLesson,

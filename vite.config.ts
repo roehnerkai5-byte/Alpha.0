@@ -57,6 +57,9 @@ export default defineConfig((): UserConfig => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,jpg,jpeg,gif,webp,woff2,webmanifest}'],
           navigateFallbackDenylist: [
