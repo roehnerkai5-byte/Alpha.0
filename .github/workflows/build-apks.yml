@@ -25,7 +25,7 @@ jobs:
 
       - name: Install dependencies and build Web App
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Set up JDK 17
