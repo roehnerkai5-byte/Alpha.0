@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private LernOS user profile containing verified account identity.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "updatedAt"]
+    },
+    "ScheduleEntry": {
+      "title": "ScheduleEntry",
+      "description": "Single lesson block in the user's weekly school timetable.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "number"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ce": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "room": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "teacher": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "day",
+        "startTime",
+        "endTime",
+        "subject",
+        "ce",
+        "room",
+        "teacher",
+        "color",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScannedDoc": {
+      "title": "ScannedDoc",
+      "description": "Scanned worksheet metadata and editable extracted text.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "googleDocId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "googleDocUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "scanMode": {
+          "type": "string",
+          "enum": ["worksheet", "homework"],
+          "maxLength": 20
+        },
+        "docFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "linkedHomeworkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceDevice": {
+          "type": "string",
+          "enum": ["smartphone", "tablet"],
+          "maxLength": 20
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["local", "pending", "scanning", "synced", "docs_linked"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "subject",
+        "content",
+        "sourceDevice",
+        "syncStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrdnerMappe": {
+      "title": "OrdnerMappe",
+      "description": "Subject folder (CE-Mappe) in Mein Ordner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ce": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "teacher": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "ce", "subject", "teacher", "color", "createdAt", "updatedAt"]
+    },
+    "MappeNote": {
+      "title": "MappeNote",
+      "description": "Note or stapled document inside a subject folder.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mappeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "attachmentType": {
+          "type": "string",
+          "enum": ["collegeblock", "scan", "pdf", "doc", "note"],
+          "maxLength": 20
+        },
+        "notebookName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pageNumber": {
+          "type": "number"
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "mappeId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "HomeworkItem": {
+      "title": "HomeworkItem",
+      "description": "Homework task tracked in Hausaufgaben.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ce": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["hausaufgabe", "referat", "klausur"],
+          "maxLength": 20
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueTime": {
+          "type": "string",
+          "maxLength": 5
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "hoch"],
+          "maxLength": 10
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 7
+        },
+        "linkedDocId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "linkedPresentationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "docBodyText": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "subject",
+        "dueDate",
+        "priority",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated to the authenticated owner."
+    },
+    "/users/{userId}/scheduleEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/ScheduleEntry" },
+      "description": "User-owned timetable entries synced across devices."
+    },
+    "/users/{userId}/scannedDocs/{docId}": {
+      "schema": { "$ref": "#/entities/ScannedDoc" },
+      "description": "User-owned scanned worksheet metadata and text."
+    },
+    "/users/{userId}/mappen/{mappeId}": {
+      "schema": { "$ref": "#/entities/OrdnerMappe" },
+      "description": "User-owned subject folders in Mein Ordner."
+    },
+    "/users/{userId}/mappen/{mappeId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/MappeNote" },
+      "description": "Notes belonging to a specific subject folder (Master Gate enforced)."
+    },
+    "/users/{userId}/homeworks/{hwId}": {
+      "schema": { "$ref": "#/entities/HomeworkItem" },
+      "description": "User-owned homework tasks."
+    }
+  }
+}

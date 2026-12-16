@@ -1,0 +1,10 @@
+{
+  "target": "scanner",
+  "fileName": "LernOS-Scanner.apk",
+  "version": "2.0.0-alpha",
+  "minAndroid": "Android 7.0+",
+  "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
+  "sizeBytes": 13981391,
+  "sha256": "ad0cdd376035713d5e4108baf39bdd4e84d39bd2d60f7a0430799f8d6620b49a",
+  "uploadedAt": 1797400994409
+}

@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="de" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>$coolZz.HooD — Digitaler Lern-Arbeitsplatz & Android-Apps</title>
+    <meta
+      name="description"
+      content="$coolZz.HooD v2.0.0-alpha vereint Fachbuch, Collegeblock, Arbeitsblatt- & Hausaufgaben-Scanner (.DOC & Bild), Schulkalender, Watch-Widget, Stundenplan, Gmail, Gruppenarbeit-KI, WhatsApp Stumm-Sync und KI-Tutor im Browser und als Android-App."
+    />
+    <meta property="og:title" content="$coolZz.HooD — Digitaler Lern-Arbeitsplatz & Android-Apps" />
+    <meta
+      property="og:description"
+      content="$coolZz.HooD v2.0.0-alpha vereint Fachbuch, Collegeblock, Arbeitsblatt- & Hausaufgaben-Scanner (.DOC & Bild), Schulkalender, Watch-Widget, Stundenplan, Gmail, Gruppenarbeit-KI, WhatsApp Stumm-Sync und KI-Tutor im Browser und als Android-App."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/aistudio/1797373416112_f0ddaf24.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#07080c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="$coolZz.HooD" />
+    <link rel="icon" type="image/jpeg" href="/assets/aistudio/1797373416112_f0ddaf24.jpg" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/1797373416112_f0ddaf24.jpg" />
+    <script>
+      (function () {
+        var g = typeof globalThis !== 'undefined' ? globalThis : window;
+        if (typeof g.globalThis === 'undefined') {
+          g.globalThis = g;
+        }
+        if (!Object.hasOwn) {
+          Object.hasOwn = function (obj, prop) {
+            return obj != null && Object.prototype.hasOwnProperty.call(Object(obj), prop);
+          };
+        }
+        if (typeof Promise !== 'undefined' && !Promise.withResolvers) {
+          Promise.withResolvers = function () {
+            var resolve, reject;
+            var promise = new Promise(function (res, rej) {
+              resolve = res;
+              reject = rej;
+            });
+            return { promise: promise, resolve: resolve, reject: reject };
+          };
+        }
+        if (typeof URL !== 'undefined') {
+          if (!URL.parse) {
+            URL.parse = function (url, base) {
+              try {
+                return arguments.length > 1 && base !== undefined ? new URL(url, base) : new URL(url);
+              } catch (e) {
+                return null;
+              }
+            };
+          }
+          if (!URL.canParse) {
+            URL.canParse = function (url, base) {
+              return URL.parse(url, base) !== null;
+            };
+          }
+        }
+        if (typeof g.crypto !== 'undefined' && !g.crypto.randomUUID) {
+          g.crypto.randomUUID = function () {
+            var bytes = new Uint8Array(16);
+            if (g.crypto.getRandomValues) {
+              g.crypto.getRandomValues(bytes);
+            } else {
+              for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+            }
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            var hex = [];
+            for (var j = 0; j < 16; j++) {
+              hex.push((bytes[j] < 16 ? '0' : '') + bytes[j].toString(16));
+            }
+            return (
+              hex.slice(0, 4).join('') +
+              '-' +
+              hex.slice(4, 6).join('') +
+              '-' +
+              hex.slice(6, 8).join('') +
+              '-' +
+              hex.slice(8, 10).join('') +
+              '-' +
+              hex.slice(10, 16).join('')
+            );
+          };
+        }
+        if (typeof g.structuredClone !== 'function') {
+          g.structuredClone = function (val) {
+            if (val === null || typeof val !== 'object') return val;
+            if (val instanceof Date) return new Date(val.getTime());
+            if (val instanceof ArrayBuffer) return val.slice(0);
+            if (ArrayBuffer.isView(val)) {
+              return new val.constructor(val.buffer.slice(val.byteOffset, val.byteOffset + val.byteLength));
+            }
+            if (Array.isArray(val)) return val.map(g.structuredClone);
+            var out = {};
+            var keys = Object.keys(val);
+            for (var i = 0; i < keys.length; i++) {
+              out[keys[i]] = g.structuredClone(val[keys[i]]);
+            }
+            return out;
+          };
+        }
+        if (typeof AbortSignal !== 'undefined') {
+          if (!AbortSignal.any) {
+            AbortSignal.any = function (signals) {
+              var ctrl = new AbortController();
+              for (var i = 0; i < signals.length; i++) {
+                var s = signals[i];
+                if (!s) continue;
+                if (s.aborted) {
+                  ctrl.abort(s.reason);
+                  return ctrl.signal;
+                }
+                s.addEventListener(
+                  'abort',
+                  function (ev) {
+                    if (!ctrl.signal.aborted) ctrl.abort(ev && ev.target ? ev.target.reason : undefined);
+                  },
+                  { once: true }
+                );
+              }
+              return ctrl.signal;
+            };
+          }
+          if (!AbortSignal.timeout) {
+            AbortSignal.timeout = function (ms) {
+              var ctrl = new AbortController();
+              setTimeout(function () {
+                ctrl.abort(new DOMException('TimeoutError', 'TimeoutError'));
+              }, ms);
+              return ctrl.signal;
+            };
+          }
+        }
+        if (!String.prototype.replaceAll) {
+          String.prototype.replaceAll = function (search, replacement) {
+            var str = String(this);
+            if (search instanceof RegExp) return str.replace(search, replacement);
+            return str.split(String(search)).join(typeof replacement === 'function' ? replacement() : String(replacement));
+          };
+        }
+        var defineAt = function (proto) {
+          if (proto && !proto.at) {
+            Object.defineProperty(proto, 'at', {
+              configurable: true,
+              writable: true,
+              value: function (n) {
+                var len = this.length >>> 0;
+                var k = Math.trunc(n) || 0;
+                if (k < 0) k += len;
+                if (k < 0 || k >= len) return undefined;
+                return this[k];
+              },
+            });
+          }
+        };
+        defineAt(Array.prototype);
+        defineAt(String.prototype);
+        defineAt(Uint8Array.prototype);
+        if (!Array.prototype.findLast) {
+          Object.defineProperty(Array.prototype, 'findLast', {
+            configurable: true,
+            writable: true,
+            value: function (fn, thisArg) {
+              for (var i = this.length - 1; i >= 0; i--) {
+                if (fn.call(thisArg, this[i], i, this)) return this[i];
+              }
+              return undefined;
+            },
+          });
+        }
+        if (!Array.prototype.findLastIndex) {
+          Object.defineProperty(Array.prototype, 'findLastIndex', {
+            configurable: true,
+            writable: true,
+            value: function (fn, thisArg) {
+              for (var i = this.length - 1; i >= 0; i--) {
+                if (fn.call(thisArg, this[i], i, this)) return i;
+              }
+              return -1;
+            },
+          });
+        }
+        if (!Array.prototype.toSorted) {
+          Object.defineProperty(Array.prototype, 'toSorted', {
+            configurable: true,
+            writable: true,
+            value: function (cmp) {
+              return Array.prototype.slice.call(this).sort(cmp);
+            },
+          });
+        }
+        if (!Array.prototype.toReversed) {
+          Object.defineProperty(Array.prototype, 'toReversed', {
+            configurable: true,
+            writable: true,
+            value: function () {
+              return Array.prototype.slice.call(this).reverse();
+            },
+          });
+        }
+        if (!Array.prototype.toSpliced) {
+          Object.defineProperty(Array.prototype, 'toSpliced', {
+            configurable: true,
+            writable: true,
+            value: function () {
+              var copy = Array.prototype.slice.call(this);
+              Array.prototype.splice.apply(copy, arguments);
+              return copy;
+            },
+          });
+        }
+        if (!Array.prototype.with) {
+          Object.defineProperty(Array.prototype, 'with', {
+            configurable: true,
+            writable: true,
+            value: function (index, value) {
+              var copy = Array.prototype.slice.call(this);
+              var idx = index < 0 ? copy.length + index : index;
+              if (idx < 0 || idx >= copy.length) throw new RangeError('Invalid index');
+              copy[idx] = value;
+              return copy;
+            },
+          });
+        }
+        if (typeof Map !== 'undefined') {
+          if (!Map.prototype.getOrInsert) {
+            Object.defineProperty(Map.prototype, 'getOrInsert', {
+              configurable: true,
+              writable: true,
+              value: function (key, defaultValue) {
+                if (this.has(key)) return this.get(key);
+                this.set(key, defaultValue);
+                return defaultValue;
+              },
+            });
+          }
+          if (!Map.prototype.getOrInsertComputed) {
+            Object.defineProperty(Map.prototype, 'getOrInsertComputed', {
+              configurable: true,
+              writable: true,
+              value: function (key, callbackfn) {
+                if (this.has(key)) return this.get(key);
+                var val = callbackfn(key);
+                this.set(key, val);
+                return val;
+              },
+            });
+          }
+        }
+        if (typeof WeakMap !== 'undefined') {
+          if (!WeakMap.prototype.getOrInsert) {
+            Object.defineProperty(WeakMap.prototype, 'getOrInsert', {
+              configurable: true,
+              writable: true,
+              value: function (key, defaultValue) {
+                if (this.has(key)) return this.get(key);
+                this.set(key, defaultValue);
+                return defaultValue;
+              },
+            });
+          }
+          if (!WeakMap.prototype.getOrInsertComputed) {
+            Object.defineProperty(WeakMap.prototype, 'getOrInsertComputed', {
+              configurable: true,
+              writable: true,
+              value: function (key, callbackfn) {
+                if (this.has(key)) return this.get(key);
+                var val = callbackfn(key);
+                this.set(key, val);
+                return val;
+              },
+            });
+          }
+        }
+        if (typeof Set !== 'undefined') {
+          if (!Set.prototype.union) {
+            Object.defineProperty(Set.prototype, 'union', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var out = new Set(this);
+                other.forEach(function (v) { out.add(v); });
+                return out;
+              },
+            });
+          }
+          if (!Set.prototype.intersection) {
+            Object.defineProperty(Set.prototype, 'intersection', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var out = new Set();
+                this.forEach(function (v) { if (other.has(v)) out.add(v); });
+                return out;
+              },
+            });
+          }
+          if (!Set.prototype.difference) {
+            Object.defineProperty(Set.prototype, 'difference', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var out = new Set();
+                this.forEach(function (v) { if (!other.has(v)) out.add(v); });
+                return out;
+              },
+            });
+          }
+          if (!Set.prototype.symmetricDifference) {
+            Object.defineProperty(Set.prototype, 'symmetricDifference', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var out = new Set(this);
+                other.forEach(function (v) {
+                  if (out.has(v)) out.delete(v); else out.add(v);
+                });
+                return out;
+              },
+            });
+          }
+          if (!Set.prototype.isSubsetOf) {
+            Object.defineProperty(Set.prototype, 'isSubsetOf', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var ok = true;
+                this.forEach(function (v) { if (!other.has(v)) ok = false; });
+                return ok;
+              },
+            });
+          }
+          if (!Set.prototype.isSupersetOf) {
+            Object.defineProperty(Set.prototype, 'isSupersetOf', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var ok = true;
+                other.forEach(function (v) { if (!this.has(v)) ok = false; }, this);
+                return ok;
+              },
+            });
+          }
+          if (!Set.prototype.isDisjointFrom) {
+            Object.defineProperty(Set.prototype, 'isDisjointFrom', {
+              configurable: true,
+              writable: true,
+              value: function (other) {
+                var ok = true;
+                this.forEach(function (v) { if (other.has(v)) ok = false; });
+                return ok;
+              },
+            });
+          }
+        }
+        if (typeof Uint8Array !== 'undefined') {
+          if (!Uint8Array.fromBase64) {
+            Uint8Array.fromBase64 = function (str, opts) {
+              var clean = String(str).replace(/[\s]/g, '');
+              if (opts && opts.alphabet === 'base64url') {
+                clean = clean.replace(/-/g, '+').replace(/_/g, '/');
+              }
+              while (clean.length % 4 !== 0) clean += '=';
+              var bin = atob(clean);
+              var arr = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              return arr;
+            };
+          }
+          if (!Uint8Array.prototype.toBase64) {
+            Object.defineProperty(Uint8Array.prototype, 'toBase64', {
+              configurable: true,
+              writable: true,
+              value: function (opts) {
+                var bin = '';
+                for (var i = 0; i < this.length; i++) bin += String.fromCharCode(this[i]);
+                var b64 = btoa(bin);
+                if (opts && opts.alphabet === 'base64url') {
+                  b64 = b64.replace(/\+/g, '-').replace(/\//g, '_');
+                }
+                if (opts && opts.omitPadding) {
+                  b64 = b64.replace(/=+$/, '');
+                }
+                return b64;
+              },
+            });
+          }
+          if (!Uint8Array.fromHex) {
+            Uint8Array.fromHex = function (hexStr) {
+              var s = String(hexStr);
+              var out = new Uint8Array(Math.floor(s.length / 2));
+              for (var i = 0; i < out.length; i++) {
+                out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+              }
+              return out;
+            };
+          }
+          if (!Uint8Array.prototype.toHex) {
+            Object.defineProperty(Uint8Array.prototype, 'toHex', {
+              configurable: true,
+              writable: true,
+              value: function () {
+                var out = '';
+                for (var i = 0; i < this.length; i++) {
+                  out += (this[i] < 16 ? '0' : '') + this[i].toString(16);
+                }
+                return out;
+              },
+            });
+          }
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>html,body,#root{color:#f8fafc;background-color:#07080c;width:100%;height:100%;min-height:100%;margin:0;padding:0}</style>
+    <script>
+      (function () {
+        try {
+          var pathLower = (window.location.pathname || '/').replace(/\/+$/, '').toLowerCase() || '/';
+          var params = new URLSearchParams(window.location.search);
+          var modeLower = (params.get('mode') || '').toLowerCase();
+          var deviceLower = (params.get('device') || '').toLowerCase();
+          var isWatch =
+            modeLower === 'watch' ||
+            deviceLower === 'watch' ||
+            pathLower === '/watch' ||
+            pathLower === '/uhr' ||
+            pathLower === '/lernos-watch';
+          if (!isWatch) return;
+          document.title = '$coolZz.HooD Watch';
+          var watchHref = '/manifest-watch.webmanifest';
+          var applyManifest = function () {
+            var links = document.head.querySelectorAll('link[rel="manifest"]');
+            if (links.length === 0) {
+              var l = document.createElement('link');
+              l.rel = 'manifest';
+              l.href = watchHref;
+              document.head.appendChild(l);
+              return;
+            }
+            links[0].setAttribute('href', watchHref);
+            for (var i = 1; i < links.length; i++) {
+              links[i].remove();
+            }
+          };
+          applyManifest();
+          if (typeof MutationObserver !== 'undefined') {
+            var obs = new MutationObserver(function () {
+              applyManifest();
+            });
+            obs.observe(document.head, { childList: true });
+            window.addEventListener('DOMContentLoaded', function () {
+              applyManifest();
+              obs.disconnect();
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-wfn4bsW2.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DsGRO3Xf.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body class="bg-[#07080c] text-slate-100 antialiased selection:bg-cyan-400/30" style="background-color:#07080c;color:#f1f5f9;margin:0;height:100%;width:100%;">
+    <div id="root" style="height:100%;width:100%;"></div>
+    <script>
+      (function () {
+        var shown = false;
+        function showBootFallback(msg) {
+          if (shown) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+          shown = true;
+          root.innerHTML =
+            '<div style="height:100%;min-height:100vh;background:#07080c;color:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box;">' +
+            '<div style="font-size:15px;font-weight:700;margin-bottom:8px;color:#22d3ee;">$coolZz.HooD</div>' +
+            '<div style="font-size:12px;color:#cbd5e1;max-width:300px;margin-bottom:14px;line-height:1.45;">' +
+            String(msg || 'Start dauert länger als erwartet. Bitte kurz neu laden.') +
+            '</div>' +
+            '<button type="button" onclick="window.location.reload()" style="padding:10px 18px;border-radius:12px;border:none;background:#22d3ee;color:#020617;font-size:12px;font-weight:700;cursor:pointer;">Neu laden</button>' +
+            '</div>';
+        }
+        window.addEventListener('error', function (ev) {
+          var root = document.getElementById('root');
+          if (root && root.childNodes.length === 0) {
+            showBootFallback(ev && ev.message ? ev.message : 'Startfehler auf diesem Gerät.');
+          }
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+          var root = document.getElementById('root');
+          if (root && root.childNodes.length === 0) {
+            var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Startfehler beim Laden.';
+            showBootFallback(reason);
+          }
+        });
+        window.setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.childNodes.length === 0) {
+            showBootFallback('Die Ansicht konnte noch nicht gestartet werden.');
+          }
+        }, 8000);
+      })();
+    </script>
+  </body>
+</html>

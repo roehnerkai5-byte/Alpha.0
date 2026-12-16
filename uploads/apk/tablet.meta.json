@@ -1,0 +1,10 @@
+{
+  "target": "tablet",
+  "fileName": "LernOS-Tablet.apk",
+  "version": "2.0.0-alpha",
+  "minAndroid": "Android 7.0+",
+  "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
+  "sizeBytes": 13981391,
+  "sha256": "73b19d08f5e8352e6644d08f324f768b03b2719dcfc24fa44920417b6d4063c0",
+  "uploadedAt": 1797400995969
+}

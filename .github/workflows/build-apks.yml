@@ -1,0 +1,85 @@
+name: Build Web App & 4 Android APKs
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'Ziel-URL der LernOS Web-App'
+        required: true
+        default: 'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies and build Web App
+        run: |
+          npm install
+          npm run build
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Android Release Signing Keystore
+        run: |
+          mkdir -p "${{ github.workspace }}/keystore"
+          keytool -genkeypair -v \
+            -keystore "${{ github.workspace }}/keystore/lernos-release.jks" \
+            -alias lernos \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass lernos_keystore_pass \
+            -keypass lernos_keystore_pass \
+            -dname "CN=LernOS, OU=App, O=LernOS, L=Berlin, C=DE"
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Sync Web Bundle & Build 4 Signed APKs
+        working-directory: android-apks
+        run: |
+          mkdir -p app/src/main/assets/www
+          cp -r ../dist/* app/src/main/assets/www/ || true
+          rm -rf app/src/main/assets/www/aaa app/src/main/assets/www/apk-status.json
+          APP_URL="${{ github.event.inputs.app_url || 'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app' }}"
+          gradle assembleScannerRelease assembleTabletRelease assembleHandyRelease assembleNetfflyRelease \
+            -PLERNOS_BASE_URL="$APP_URL" \
+            -PRELEASE_STORE_FILE="${{ github.workspace }}/keystore/lernos-release.jks" \
+            -PRELEASE_STORE_PASSWORD=lernos_keystore_pass \
+            -PRELEASE_KEY_ALIAS=lernos \
+            -PRELEASE_KEY_PASSWORD=lernos_keystore_pass || \
+          gradle assembleScannerRelease assembleTabletRelease assembleHandyRelease \
+            -PLERNOS_BASE_URL="$APP_URL" \
+            -PRELEASE_STORE_FILE="${{ github.workspace }}/keystore/lernos-release.jks" \
+            -PRELEASE_STORE_PASSWORD=lernos_keystore_pass \
+            -PRELEASE_KEY_ALIAS=lernos \
+            -PRELEASE_KEY_PASSWORD=lernos_keystore_pass
+
+      - name: Upload Web & APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LernOS-Web-and-APKs
+          path: |
+            dist/**
+            android-apks/app/build/outputs/apk/**/release/*-release.apk
+          retention-days: 90

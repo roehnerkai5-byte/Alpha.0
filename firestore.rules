@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidHHMM(val) {
+      return val is string && val.size() == 5 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidISODate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidScheduleEntry(data, userId, entryId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'day', 'startTime', 'endTime',
+          'subject', 'ce', 'room', 'teacher', 'color', 'note',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'day', 'startTime', 'endTime',
+          'subject', 'ce', 'room', 'teacher', 'color', 'note',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == entryId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.day is int &&
+        data.day >= 0 &&
+        data.day <= 4 &&
+        isValidHHMM(data.startTime) &&
+        isValidHHMM(data.endTime) &&
+        data.subject is string &&
+        data.subject.size() >= 1 &&
+        data.subject.size() <= 120 &&
+        data.ce is string &&
+        data.ce.size() <= 60 &&
+        data.room is string &&
+        data.room.size() <= 60 &&
+        data.teacher is string &&
+        data.teacher.size() <= 100 &&
+        isValidHexColor(data.color) &&
+        data.note is string &&
+        data.note.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidScannedDoc(data, userId, docId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'subject', 'content',
+          'sourceDevice', 'syncStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'subject', 'content',
+          'googleDocId', 'googleDocUrl', 'scanMode', 'docFileName',
+          'dueDate', 'linkedHomeworkId', 'sourceDevice', 'syncStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == docId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.subject is string &&
+        data.subject.size() <= 120 &&
+        data.content is string &&
+        data.content.size() <= 100000 &&
+        (!('googleDocId' in data) || (data.googleDocId is string && data.googleDocId.size() <= 160)) &&
+        (!('googleDocUrl' in data) || (data.googleDocUrl is string && data.googleDocUrl.size() <= 500)) &&
+        (!('scanMode' in data) || (data.scanMode is string && (data.scanMode == 'worksheet' || data.scanMode == 'homework'))) &&
+        (!('docFileName' in data) || (data.docFileName is string && data.docFileName.size() <= 200)) &&
+        (!('dueDate' in data) || isValidISODate(data.dueDate)) &&
+        (!('linkedHomeworkId' in data) || isValidId(data.linkedHomeworkId)) &&
+        data.sourceDevice is string &&
+        data.sourceDevice.size() <= 20 &&
+        (data.sourceDevice == 'smartphone' || data.sourceDevice == 'tablet') &&
+        data.syncStatus is string &&
+        data.syncStatus.size() <= 20 &&
+        (data.syncStatus == 'local' || data.syncStatus == 'pending' || data.syncStatus == 'scanning' || data.syncStatus == 'synced' || data.syncStatus == 'docs_linked') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOrdnerMappe(data, userId, mappeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'ce', 'subject', 'teacher', 'color', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'ce', 'subject', 'teacher', 'color', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == mappeId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.ce is string &&
+        data.ce.size() >= 1 &&
+        data.ce.size() <= 80 &&
+        data.subject is string &&
+        data.subject.size() <= 120 &&
+        data.teacher is string &&
+        data.teacher.size() <= 100 &&
+        isValidHexColor(data.color) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidMappeNote(data, userId, mappeId, noteId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'mappeId', 'title', 'content', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'mappeId', 'title', 'content',
+          'attachmentType', 'notebookName', 'pageNumber', 'attachmentName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == noteId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.mappeId) &&
+        data.mappeId == mappeId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.content is string &&
+        data.content.size() <= 20000 &&
+        (!('attachmentType' in data) || (
+          data.attachmentType is string &&
+          data.attachmentType.size() <= 20 &&
+          (data.attachmentType == 'collegeblock' || data.attachmentType == 'scan' || data.attachmentType == 'pdf' || data.attachmentType == 'doc' || data.attachmentType == 'note')
+        )) &&
+        (!('notebookName' in data) || (data.notebookName is string && data.notebookName.size() <= 120)) &&
+        (!('pageNumber' in data) || (data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 9999)) &&
+        (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidHomeworkItem(data, userId, hwId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'subject', 'dueDate',
+          'priority', 'completed', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'subject', 'ce', 'entryType', 'dueDate', 'dueTime',
+          'notes', 'priority', 'completed', 'color', 'linkedDocId', 'linkedPresentationId',
+          'docFileName', 'docBodyText', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == hwId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.subject is string &&
+        data.subject.size() <= 120 &&
+        (!('ce' in data) || (data.ce is string && data.ce.size() <= 60)) &&
+        (!('entryType' in data) || (data.entryType is string && (data.entryType == 'hausaufgabe' || data.entryType == 'referat' || data.entryType == 'klausur'))) &&
+        isValidISODate(data.dueDate) &&
+        (!('dueTime' in data) || (data.dueTime is string && data.dueTime.size() <= 5)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        data.priority is string &&
+        data.priority.size() <= 10 &&
+        (data.priority == 'normal' || data.priority == 'hoch') &&
+        data.completed is bool &&
+        (!('color' in data) || isValidHexColor(data.color)) &&
+        (!('linkedDocId' in data) || isValidId(data.linkedDocId)) &&
+        (!('linkedPresentationId' in data) || isValidId(data.linkedPresentationId)) &&
+        (!('docFileName' in data) || (data.docFileName is string && data.docFileName.size() <= 200)) &&
+        (!('docBodyText' in data) || (data.docBodyText is string && data.docBodyText.size() <= 16000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // PII-Isolated User Profile
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /scheduleEntries/{entryId} {
+        allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isVerifiedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(entryId) &&
+          isValidScheduleEntry(incoming(), userId, entryId) &&
+          incoming().createdAt == request.time;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(entryId) &&
+          isValidScheduleEntry(incoming(), userId, entryId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'day', 'startTime', 'endTime', 'subject', 'ce', 'room', 'teacher', 'color', 'note', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      match /scannedDocs/{docId} {
+        allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow list: if isVerifiedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(docId) &&
+          isValidScannedDoc(incoming(), userId, docId) &&
+          incoming().createdAt == request.time;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(docId) &&
+          isValidScannedDoc(incoming(), userId, docId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'content', 'googleDocId', 'googleDocUrl',
+            'scanMode', 'docFileName', 'dueDate', 'linkedHomeworkId',
+            'sourceDevice', 'syncStatus', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(docId);
+      }
+
+      match /mappen/{mappeId} {
+        allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId);
+        allow list: if isVerifiedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) &&
+          isValidOrdnerMappe(incoming(), userId, mappeId) &&
+          incoming().createdAt == request.time;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) &&
+          isValidOrdnerMappe(incoming(), userId, mappeId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'ce', 'subject', 'teacher', 'color', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId);
+
+        match /notes/{noteId} {
+          allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) && isValidId(noteId);
+          allow list: if isVerifiedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) && isValidId(noteId) &&
+            isValidMappeNote(incoming(), userId, mappeId, noteId) &&
+            incoming().createdAt == request.time &&
+            exists(/databases/$(database)/documents/users/$(userId)/mappen/$(mappeId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/mappen/$(mappeId)).data.ownerId == request.auth.uid;
+          allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) && isValidId(noteId) &&
+            isValidMappeNote(incoming(), userId, mappeId, noteId) &&
+            incoming().id == existing().id &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().mappeId == existing().mappeId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'attachmentType', 'notebookName', 'pageNumber', 'attachmentName', 'updatedAt'
+            ]) &&
+            exists(/databases/$(database)/documents/users/$(userId)/mappen/$(mappeId)) &&
+            get(/databases/$(database)/documents/users/$(userId)/mappen/$(mappeId)).data.ownerId == request.auth.uid;
+          allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(mappeId) && isValidId(noteId);
+        }
+      }
+
+      match /homeworks/{hwId} {
+        allow get: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(hwId);
+        allow list: if isVerifiedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(hwId) &&
+          isValidHomeworkItem(incoming(), userId, hwId) &&
+          incoming().createdAt == request.time;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(hwId) &&
+          isValidHomeworkItem(incoming(), userId, hwId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'ce', 'entryType', 'dueDate', 'dueTime', 'notes',
+            'priority', 'completed', 'color', 'linkedDocId', 'linkedPresentationId',
+            'docFileName', 'docBodyText', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(hwId);
+      }
+    }
+  }
+}
