@@ -192,10 +192,32 @@ export function formatApiError(err: unknown, embeddedApk: boolean): string {
   return raw || 'Unbekannter Verbindungsfehler.';
 }
 
+const netlifyFunctionsOrigins = new Set<string>();
+
+async function parseHealthJson(
+  res: Response
+): Promise<{ ok: boolean; transport: 'sse' | 'poll' } | null> {
+  const ct = res.headers.get('content-type') || '';
+  if (!res.ok || !ct.includes('application/json')) return null;
+  try {
+    const json = (await res.json()) as { ok?: boolean; transport?: string };
+    if (json.ok) {
+      return {
+        ok: true,
+        transport: json.transport === 'poll' ? 'poll' : 'sse',
+      };
+    }
+  } catch {
+    // ignore malformed json
+  }
+  return null;
+}
+
 async function testHealthEndpoint(
   baseOrigin: string,
   timeoutMs = 6000
-): Promise<{ ok: boolean; transport: 'sse' | 'poll' }> {
+): Promise<{ ok: boolean; transport: 'sse' | 'poll'; authProxy?: boolean }> {
+  const isDevStudioHost = /^https?:\/\/ais-dev-/i.test(baseOrigin);
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -205,20 +227,38 @@ async function testHealthEndpoint(
       signal: controller.signal,
     });
     window.clearTimeout(timer);
-    const ct = res.headers.get('content-type') || '';
-    if (res.ok && ct.includes('application/json')) {
-      const json = (await res.json()) as { ok?: boolean; transport?: string };
-      if (json.ok) {
-        return {
-          ok: true,
-          transport: json.transport === 'poll' ? 'poll' : 'sse',
-        };
-      }
+    const parsed = await parseHealthJson(res);
+    if (parsed) {
+      netlifyFunctionsOrigins.delete(baseOrigin);
+      return parsed;
     }
   } catch {
-    // host unreachable or static HTML without /api/health
+    if (isDevStudioHost && !isAiStudioDevHost()) {
+      return { ok: false, transport: 'sse', authProxy: true };
+    }
   }
-  return { ok: false, transport: 'sse' };
+
+  if (!isDevStudioHost) {
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+      const fnRes = await fetch(`${baseOrigin}/.netlify/functions/api/health`, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+      const parsed = await parseHealthJson(fnRes);
+      if (parsed) {
+        netlifyFunctionsOrigins.add(baseOrigin);
+        return parsed;
+      }
+    } catch {
+      // functions endpoint also unreachable
+    }
+  }
+
+  return { ok: false, transport: 'sse', authProxy: isDevStudioHost && !isAiStudioDevHost() };
 }
 
 export async function verifyExternalOriginReachable(originUrl: string): Promise<boolean> {
@@ -264,6 +304,7 @@ export async function probeActiveApiBase(): Promise<string> {
     candidates.push(sharedRemote);
   }
 
+  let sawAuthProxy = false;
   for (const candidate of candidates) {
     const check = await testHealthEndpoint(candidate, candidate === origin ? 4000 : 6000);
     if (check.ok) {
@@ -273,11 +314,14 @@ export async function probeActiveApiBase(): Promise<string> {
       lastProbeTransport = check.transport;
       return candidate;
     }
+    if (check.authProxy) {
+      sawAuthProxy = true;
+    }
   }
 
   activeRemoteBase = customBase || '';
   lastProbeReachable = false;
-  lastProbeIssue = customBase ? 'unreachable' : null;
+  lastProbeIssue = sawAuthProxy ? 'auth_proxy' : customBase ? 'unreachable' : null;
   lastProbeTransport = 'sse';
   return activeRemoteBase;
 }
@@ -285,15 +329,24 @@ export async function probeActiveApiBase(): Promise<string> {
 export function getApiUrl(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
   const base = activeRemoteBase || getCustomApiBase();
+  const effectiveOrigin =
+    base || (!isEmbeddedApkHost() && typeof window !== 'undefined' ? window.location.origin : '');
+  const rewrittenPath =
+    effectiveOrigin &&
+    netlifyFunctionsOrigins.has(effectiveOrigin) &&
+    (normalized === '/api' || normalized.startsWith('/api/'))
+      ? `/.netlify/functions/api${normalized.slice(4)}`
+      : normalized;
+
   if (isEmbeddedApkHost()) {
-    return base ? `${base}${normalized}` : normalized;
+    return base ? `${base}${rewrittenPath}` : rewrittenPath;
   }
   if (
     base &&
     typeof window !== 'undefined' &&
     base !== window.location.origin
   ) {
-    return `${base}${normalized}`;
+    return `${base}${rewrittenPath}`;
   }
-  return normalized;
+  return rewrittenPath;
 }
