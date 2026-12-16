@@ -14,16 +14,10 @@ export default defineConfig((): UserConfig => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'manifest-watch.webmanifest',
-        ],
+        includeAssets: [],
         manifest: {
           id: '/',
+          lang: 'de',
           name: '$coolZz.HooD',
           short_name: '$coolZz.HooD',
           description: 'Lern-Arbeitsplatz mit Fachbuch, Collegeblock, Arbeitsblatt-Scanner und Stundenplan.',
@@ -164,6 +158,7 @@ export default defineConfig((): UserConfig => {
     build: {
       target: 'es2018',
       cssTarget: 'chrome64',
+      chunkSizeWarningLimit: 3000,
     },
     resolve: {
       alias: {

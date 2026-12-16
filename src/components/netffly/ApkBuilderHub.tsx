@@ -93,9 +93,17 @@ export const ApkBuilderHub: React.FC<ApkBuilderHubProps> = ({
   staticHost = false,
   onUnauthorized,
 }) => {
-  const [appUrl, setAppUrl] = useState(
-    () => REMOTE_LERNOS_URL || (typeof window !== 'undefined' ? window.location.origin : '')
-  );
+  const [appUrl, setAppUrl] = useState(() => {
+    try {
+      const saved = localStorage.getItem('lernos_apk_target_url')?.trim() || '';
+      if (saved && !/2-beta-gzba\.netlify\.app/i.test(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app';
+  });
   const [uploadingTarget, setUploadingTarget] = useState<LernOsTarget | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [copiedUrlKey, setCopiedUrlKey] = useState<string | null>(null);
@@ -107,8 +115,22 @@ export const ApkBuilderHub: React.FC<ApkBuilderHubProps> = ({
 
   const authHeaders = adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined;
 
+  const updateAppUrl = (next: string) => {
+    setAppUrl(next);
+    try {
+      const trimmed = next.trim();
+      if (!trimmed) {
+        localStorage.removeItem('lernos_apk_target_url');
+      } else {
+        localStorage.setItem('lernos_apk_target_url', trimmed);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const zipDownloadHref = `/downloads/lernos-android-apks-builder.zip?appUrl=${encodeURIComponent(
-    appUrl.trim()
+    appUrl.trim() || REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'
   )}`;
 
   const triggerUpload = (target: LernOsTarget) => {
@@ -280,18 +302,29 @@ export const ApkBuilderHub: React.FC<ApkBuilderHubProps> = ({
         {!staticHost && (
           <div className="lg:col-span-5 rounded-2xl bg-slate-900/70 border border-slate-800 p-5 space-y-3.5">
             <div>
-              <label
-                htmlFor="lernos-apk-url"
-                className="block text-xs text-slate-400 mb-1.5"
-              >
-                Ziel-URL der Web-App in den APKs
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="lernos-apk-url"
+                  className="block text-xs text-slate-400"
+                >
+                  Server-URL / Ziel-URL der Web-App in den APKs
+                </label>
+                {appUrl.trim() !== (REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app') && (
+                  <button
+                    type="button"
+                    onClick={() => updateAppUrl(REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app')}
+                    className="text-[11px] text-sky-400 hover:text-sky-300 cursor-pointer"
+                  >
+                    Standard setzen
+                  </button>
+                )}
+              </div>
               <input
                 id="lernos-apk-url"
                 type="url"
                 value={appUrl}
-                onChange={(e) => setAppUrl(e.target.value)}
-                placeholder="https://..."
+                onChange={(e) => updateAppUrl(e.target.value)}
+                placeholder={REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}
                 className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono-tabular text-slate-200 focus:outline-none focus:border-sky-500"
               />
             </div>

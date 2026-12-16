@@ -340,8 +340,10 @@ function mapBrandLabel(str, isWatchFromScanner) {
       .replace(/LernOS Scanner/g, '$coolZz.HooD Watch')
       .replace(/\$coolZz\.HooD Scanner/g, '$coolZz.HooD Watch');
   }
+  if (out === '2-beta-gzba.netlify.app') {
+    return 'schoolzzhood.netlify.app';
+  }
   if (
-    out === '2-beta-gzba.netlify.app' ||
     out === 'ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app' ||
     out === 'ais-dev-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
   ) {

@@ -56,10 +56,13 @@ export async function downloadProtectedArchive(
     }
 
     if (contentType.includes('text/html')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const isAiStudioHost = /^ais-(?:dev|pre)-/i.test(host);
       return {
         ok: false,
-        error:
-          'Der Server hat statt der APK-Datei eine HTML-Seite („Cookie check“) zurückgegeben. Bitte öffne die App im angemeldeten Browser-Tab und versuche es erneut.',
+        error: isAiStudioHost
+          ? 'Der Server hat statt der APK-Datei eine HTML-Seite („Cookie check“) zurückgegeben. Bitte öffne die App im angemeldeten Browser-Tab und versuche es erneut.'
+          : 'Diese APK-Datei ist auf diesem statischen Hosting nicht hinterlegt. Nutze die Web-App direkt im Browser oder lade die APK über den GitHub-Build bzw. Live-Server.',
       };
     }
 

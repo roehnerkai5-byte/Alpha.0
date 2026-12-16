@@ -166,10 +166,14 @@ interface LiveWhatsAppMessagePayload {
 }
 
 const CURRENT_APP_VERSION = '2.0.0-alpha';
+const RAW_VITE_SERVER_URL = (process.env.VITE_LERNOS_SERVER_URL || '').trim();
+const CLEAN_VITE_SERVER_URL = /2-beta-gzba\.netlify\.app/i.test(RAW_VITE_SERVER_URL)
+  ? ''
+  : RAW_VITE_SERVER_URL;
 const DEFAULT_PUBLIC_APP_URL = (
   process.env.APP_URL ||
-  process.env.VITE_LERNOS_SERVER_URL ||
-  'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app'
+  CLEAN_VITE_SERVER_URL ||
+  'https://schoolzzhood.netlify.app'
 ).replace(/\/+$/, '');
 
 interface LivePairRequest {
@@ -1295,6 +1299,15 @@ function buildAndroidPackageZip(appUrl?: string): Buffer {
     appUrl && /^https?:\/\/[^\s"'<>]+$/i.test(appUrl) ? appUrl : null;
   const defaultAppUrl = (process.env.APP_URL || '').replace(/\/+$/, '');
 
+  let customHost: string | null = null;
+  if (validCustomUrl) {
+    try {
+      customHost = new URL(validCustomUrl).hostname;
+    } catch {
+      customHost = null;
+    }
+  }
+
   const files = collectFilesRecursive(ANDROID_PROJECT_DIR);
   const zipEntries = files.map((file) => {
     let data = fs.readFileSync(file.fullPath);
@@ -1307,6 +1320,7 @@ function buildAndroidPackageZip(appUrl?: string): Buffer {
       let updatedText = data
         .toString('utf-8')
         .replaceAll('https://2-beta-gzba.netlify.app', validCustomUrl)
+        .replaceAll('https://schoolzzhood.netlify.app', validCustomUrl)
         .replaceAll(
           'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app',
           validCustomUrl
@@ -1319,6 +1333,14 @@ function buildAndroidPackageZip(appUrl?: string): Buffer {
         updatedText = updatedText.replaceAll(defaultAppUrl, validCustomUrl);
       }
       data = Buffer.from(updatedText, 'utf-8');
+    } else if (
+      customHost &&
+      file.relPath === 'app/src/main/AndroidManifest.xml'
+    ) {
+      const updatedManifest = data
+        .toString('utf-8')
+        .replaceAll('schoolzzhood.netlify.app', customHost);
+      data = Buffer.from(updatedManifest, 'utf-8');
     }
     return { name: file.relPath, data };
   });
@@ -1340,6 +1362,11 @@ const REPO_ZIP_EXCLUDED_DIRS = new Set([
   'captures',
 ]);
 
+const REPO_OFFICIAL_AISTUDIO_FILES = new Set([
+  '1797373707645_af0f54cf.gif',
+  '1797373416112_f0ddaf24.jpg',
+]);
+
 function collectRepoFiles(
   baseDir: string,
   currentDir = baseDir
@@ -1353,10 +1380,15 @@ function collectRepoFiles(
     if (item.isDirectory()) {
       if (REPO_ZIP_EXCLUDED_DIRS.has(item.name)) continue;
       if (rel === 'android-apks/app/src/main/assets/www') continue;
-      if (rel === 'public/assets/aistudio') continue;
       results.push(...collectRepoFiles(baseDir, full));
     } else if (item.isFile()) {
       if (item.name === '.env' || (item.name.startsWith('.env.') && item.name !== '.env.example')) {
+        continue;
+      }
+      if (
+        rel.startsWith('public/assets/aistudio/') &&
+        !REPO_OFFICIAL_AISTUDIO_FILES.has(item.name)
+      ) {
         continue;
       }
       const lowerName = item.name.toLowerCase();
@@ -3522,10 +3554,36 @@ Zwingende Regeln:
           !file.relPath.startsWith('downloads/') &&
           !file.relPath.toLowerCase().endsWith('.apk')
       );
-      const zipEntries = files.map((file) => ({
-        name: file.relPath,
-        data: fs.readFileSync(file.fullPath),
-      }));
+      const zipEntries = files.map((file) => {
+        if (file.relPath === 'apk-status.json') {
+          try {
+            const parsed = JSON.parse(fs.readFileSync(file.fullPath, 'utf-8')) as Record<string, unknown>;
+            const sanitized: Record<string, unknown> = {
+              version: parsed.version || CURRENT_APP_VERSION,
+              aaaFiles: [],
+            };
+            for (const target of VALID_TARGETS) {
+              const entry = (parsed[target] || {}) as Record<string, unknown>;
+              sanitized[target] = {
+                ...entry,
+                target,
+                available: false,
+                downloadUrl: null,
+              };
+            }
+            return {
+              name: file.relPath,
+              data: Buffer.from(JSON.stringify(sanitized, null, 2) + '\n', 'utf-8'),
+            };
+          } catch {
+            // fall through to raw file
+          }
+        }
+        return {
+          name: file.relPath,
+          data: fs.readFileSync(file.fullPath),
+        };
+      });
       const zipBuffer = buildZipBuffer(zipEntries);
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader(

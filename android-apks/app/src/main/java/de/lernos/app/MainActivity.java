@@ -19,6 +19,7 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -94,6 +95,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         // Strip "; wv" marker for smoother compatibility with web auth/API providers
@@ -157,6 +159,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (uri == null) return false;
                 String host = uri.getHost();
                 String scheme = uri.getScheme();
                 if ("http".equals(scheme) || "https".equals(scheme)) {
@@ -165,13 +168,45 @@ public class MainActivity extends Activity {
                         return false;
                     }
                 }
+                if ("intent".equalsIgnoreCase(scheme)) {
+                    try {
+                        Intent parsed = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                        if (parsed != null) {
+                            if (parsed.resolveActivity(getPackageManager()) != null) {
+                                startActivity(parsed);
+                                return true;
+                            }
+                            String fallbackUrl = parsed.getStringExtra("browser_fallback_url");
+                            if (fallbackUrl != null && !fallbackUrl.isEmpty()) {
+                                view.loadUrl(fallbackUrl);
+                                return true;
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    return true;
+                }
                 try {
                     Intent external = new Intent(Intent.ACTION_VIEW, uri);
+                    external.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(external);
                     return true;
                 } catch (Exception ignored) {
-                    return false;
+                    return true;
                 }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && webView != null) {
+                    webView.post(() -> {
+                        if (webView != null) {
+                            webView.loadUrl(BuildConfig.START_URL);
+                        }
+                    });
+                    return true;
+                }
+                return false;
             }
         });
 
@@ -293,7 +328,16 @@ public class MainActivity extends Activity {
         if (cameraPhotoUri != null) {
             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{captureIntent});
         }
-        startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
+        try {
+            startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
+        } catch (Exception ignored) {
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(null);
+                filePathCallback = null;
+            }
+            pendingChooserParams = null;
+            cameraPhotoUri = null;
+        }
     }
 
     private File createImageFile() throws IOException {

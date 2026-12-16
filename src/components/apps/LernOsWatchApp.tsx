@@ -536,7 +536,7 @@ export const LernOsWatchApp: React.FC<LernOsWatchAppProps> = ({
     } else {
       setErrorMessage(
         embeddedApk
-          ? 'Server-URL nicht erreichbar. Standard ist https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app'
+          ? `Server-URL nicht erreichbar. Standard ist ${REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}`
           : 'Live-Server derzeit nicht erreichbar.'
       );
     }
@@ -1733,11 +1733,18 @@ export const LernOsWatchApp: React.FC<LernOsWatchAppProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setShowServerUrlBox((v) => !v)}
+                  onClick={() => {
+                    setShowServerUrlBox((v) => !v);
+                    if (!serverUrlInput.trim()) {
+                      setServerUrlInput(
+                        getCustomApiBase() || REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'
+                      );
+                    }
+                  }}
                   className="w-full min-h-[36px] rounded-xl text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Server className="w-3 h-3" />
-                  <span>{showServerUrlBox ? 'Server-URL ausblenden' : 'Live-Server URL'}</span>
+                  <span>{showServerUrlBox ? 'Server-URL ausblenden' : 'Server-URL einstellen'}</span>
                 </button>
 
                 {showServerUrlBox && (
@@ -1747,17 +1754,36 @@ export const LernOsWatchApp: React.FC<LernOsWatchAppProps> = ({
                       type="url"
                       value={serverUrlInput}
                       onChange={(e) => setServerUrlInput(e.target.value)}
-                      placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
+                      placeholder={REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}
                       className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono-tabular text-white focus:outline-none focus:border-sky-500"
                     />
-                    <button
-                      type="button"
-                      disabled={syncingNow}
-                      onClick={() => void handleSaveServerUrl()}
-                      className="w-full min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      Speichern & testen
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={syncingNow}
+                        onClick={() => void handleSaveServerUrl()}
+                        className="flex-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Speichern &amp; testen
+                      </button>
+                      {getCustomApiBase() && onRecheckServer && (
+                        <button
+                          type="button"
+                          disabled={syncingNow}
+                          onClick={() => {
+                            setServerUrlInput(REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app');
+                            setSyncingNow(true);
+                            void onRecheckServer('').finally(() => {
+                              setSyncingNow(false);
+                              setStatusMessage('Standard-Server wiederhergestellt.');
+                            });
+                          }}
+                          className="min-h-[40px] px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          Standard
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
 

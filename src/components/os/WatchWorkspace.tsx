@@ -15,6 +15,7 @@ import {
   resolveExternalAppOrigin,
   setCustomApiBase,
   verifyExternalOriginReachable,
+  verifyServerHealth,
 } from '../../lib/apiBase';
 import type { CloudUser } from '../../lib/firebase';
 import {
@@ -494,6 +495,8 @@ export const WatchWorkspace: React.FC<WatchWorkspaceProps> = ({
         } else {
           const normalized = normalizeServerUrl(trimmed);
           if (!normalized) return false;
+          const customReachable = await verifyServerHealth(normalized);
+          if (!customReachable) return false;
           setCustomApiBase(normalized);
         }
       }

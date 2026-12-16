@@ -47,6 +47,9 @@
                     android:host="appassets.lernos.local" />
                 <data
                     android:scheme="https"
+                    android:host="schoolzzhood.netlify.app" />
+                <data
+                    android:scheme="https"
                     android:host="ais-dev-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app" />
                 <data
                     android:scheme="https"

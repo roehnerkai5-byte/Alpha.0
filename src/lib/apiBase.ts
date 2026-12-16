@@ -1,8 +1,14 @@
 export const SHARED_LERNOS_URL =
   'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app';
 
-export const NETLIFY_APP_URL =
-  import.meta.env.VITE_LERNOS_SERVER_URL?.trim() || SHARED_LERNOS_URL;
+export const NETLIFY_DEFAULT_URL = 'https://schoolzzhood.netlify.app';
+
+const rawEnvServerUrl = import.meta.env.VITE_LERNOS_SERVER_URL?.trim() || '';
+const cleanEnvServerUrl = /2-beta-gzba\.netlify\.app/i.test(rawEnvServerUrl)
+  ? ''
+  : rawEnvServerUrl;
+
+export const NETLIFY_APP_URL = cleanEnvServerUrl || NETLIFY_DEFAULT_URL;
 
 export const REMOTE_LERNOS_URL = NETLIFY_APP_URL;
 
@@ -81,7 +87,12 @@ export function normalizeServerUrl(raw: string): string | null {
 export function getCustomApiBase(): string | null {
   try {
     const val = localStorage.getItem(CUSTOM_API_BASE_KEY);
-    return val ? normalizeServerUrl(val) : null;
+    if (!val) return null;
+    if (/2-beta-gzba\.netlify\.app/i.test(val)) {
+      localStorage.setItem(CUSTOM_API_BASE_KEY, NETLIFY_DEFAULT_URL);
+      return NETLIFY_DEFAULT_URL;
+    }
+    return normalizeServerUrl(val);
   } catch {
     return null;
   }
@@ -216,6 +227,13 @@ export async function verifyExternalOriginReachable(originUrl: string): Promise<
     return false;
   }
   const check = await testHealthEndpoint(normalized, 4500);
+  return check.ok;
+}
+
+export async function verifyServerHealth(url: string): Promise<boolean> {
+  const normalized = normalizeServerUrl(url);
+  if (!normalized) return false;
+  const check = await testHealthEndpoint(normalized, 6000);
   return check.ok;
 }
 

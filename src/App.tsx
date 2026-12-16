@@ -23,14 +23,33 @@ import { COOLZZ_LOGO_SRC, LernOsLogo } from './components/netffly/LernOsLogo';
 import { LernOsWorkspace } from './components/os/LernOsWorkspace';
 import { StartupIntro } from './components/os/StartupIntro';
 import { WatchWorkspace } from './components/os/WatchWorkspace';
+import type { AppId } from './types/os';
+
+const CHUNK_RELOAD_GUARD_KEY = 'coolzz_chunk_reload_once_v1';
 
 const AdminPortalView = lazy(async () => {
   try {
     const m = await import('./components/netffly/AdminPortalView');
     return { default: m.AdminPortalView };
-  } catch {
-    const m = await import('./components/netffly/AdminPortalView');
-    return { default: m.AdminPortalView };
+  } catch (err) {
+    try {
+      const alreadyRetried = sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY) === '1';
+      if (!alreadyRetried) {
+        sessionStorage.setItem(CHUNK_RELOAD_GUARD_KEY, '1');
+        if ('caches' in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((k) => window.caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator && window.location.hostname !== 'appassets.lernos.local') {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+        window.location.reload();
+      }
+    } catch {
+      // fall through to ErrorBoundary
+    }
+    throw err;
   }
 });
 
@@ -131,10 +150,29 @@ const FAQ_ITEMS = [
 
 type LernOsMode = 'scanner' | 'watch' | 'tablet' | 'smartphone' | 'auto';
 
+const VALID_APP_IDS: ReadonlySet<AppId> = new Set<AppId>([
+  'fachbuch',
+  'collegeblock',
+  'scanner',
+  'ordner',
+  'stundenplan',
+  'hausaufgaben',
+  'schulkalender',
+  'ki',
+  'gmail',
+  'gruppenarbeit',
+  'whatsapp',
+]);
+
+function parseAppIdParam(raw: string | null): AppId | undefined {
+  const cleaned = (raw || '').trim().toLowerCase() as AppId;
+  return VALID_APP_IDS.has(cleaned) ? cleaned : undefined;
+}
+
 type AppView =
   | { kind: 'portal' }
   | { kind: 'admin'; tab: AdminTab }
-  | { kind: 'lernos'; mode: LernOsMode };
+  | { kind: 'lernos'; mode: LernOsMode; app?: AppId };
 
 function resolveAppViewFromLocation(): AppView {
   if (typeof window === 'undefined') return { kind: 'portal' };
@@ -143,6 +181,7 @@ function resolveAppViewFromLocation(): AppView {
     const params = new URLSearchParams(window.location.search);
     const modeParam = (params.get('mode') || '').trim().toLowerCase();
     const deviceParam = (params.get('device') || '').trim().toLowerCase();
+    const appParam = parseAppIdParam(params.get('app'));
 
     const normalizedPath = pathname.toLowerCase();
     if (normalizedPath === '/admin') {
@@ -157,7 +196,7 @@ function resolveAppViewFromLocation(): AppView {
       normalizedPath === '/scanner' ||
       normalizedPath === '/scan'
     ) {
-      return { kind: 'lernos', mode: 'scanner' };
+      return { kind: 'lernos', mode: 'scanner', app: appParam };
     }
     if (
       modeParam === 'watch' ||
@@ -169,13 +208,13 @@ function resolveAppViewFromLocation(): AppView {
       return { kind: 'lernos', mode: 'watch' };
     }
     if (deviceParam === 'tablet' || modeParam === 'tablet' || normalizedPath === '/tablet') {
-      return { kind: 'lernos', mode: 'tablet' };
+      return { kind: 'lernos', mode: 'tablet', app: appParam };
     }
     if (deviceParam === 'smartphone' || modeParam === 'smartphone' || normalizedPath === '/handy') {
-      return { kind: 'lernos', mode: 'smartphone' };
+      return { kind: 'lernos', mode: 'smartphone', app: appParam };
     }
-    if (normalizedPath === '/lernos' || normalizedPath === '/lernios') {
-      return { kind: 'lernos', mode: 'auto' };
+    if (normalizedPath === '/lernos' || normalizedPath === '/lernios' || appParam) {
+      return { kind: 'lernos', mode: 'auto', app: appParam };
     }
   } catch {
     // ignore malformed location
@@ -191,7 +230,7 @@ export function App() {
       const initialView = resolveAppViewFromLocation();
       return (
         new URLSearchParams(window.location.search).get('auth') === 'google' ||
-        (initialView.kind === 'lernos' && initialView.mode === 'watch')
+        initialView.kind === 'lernos'
       );
     } catch {
       return false;
@@ -311,6 +350,7 @@ export function App() {
   }, []);
 
   const navigateToAdmin = (tab: AdminTab = 'overview') => {
+    setIntroDone(true);
     window.history.pushState({}, '', tab === 'aaa' ? '/aaa' : '/admin');
     setAppView({ kind: 'admin', tab });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -323,19 +363,21 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navigateToLernOs = (mode: LernOsMode) => {
+  const navigateToLernOs = (mode: LernOsMode, app?: AppId) => {
+    setIntroDone(true);
+    const appSuffix = app ? `${mode === 'auto' ? '?' : '&'}app=${encodeURIComponent(app)}` : '';
     const nextUrl =
       mode === 'scanner'
-        ? '/?mode=scanner'
+        ? `/?mode=scanner${appSuffix}`
         : mode === 'watch'
         ? '/?mode=watch'
         : mode === 'tablet'
-        ? '/?device=tablet'
+        ? `/?device=tablet${appSuffix}`
         : mode === 'smartphone'
-        ? '/?device=smartphone'
-        : '/lernos';
+        ? `/?device=smartphone${appSuffix}`
+        : `/lernos${appSuffix}`;
     window.history.pushState({}, '', nextUrl);
-    setAppView({ kind: 'lernos', mode });
+    setAppView({ kind: 'lernos', mode, app });
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -438,16 +480,12 @@ export function App() {
       return <WatchWorkspace onExitToPortal={navigateToHome} />;
     }
     return (
-      <>
-        {!introDone && (
-          <StartupIntro deviceHint={introDeviceHint} onComplete={handleCompleteIntro} />
-        )}
-        <LernOsWorkspace
-          key={appView.mode}
-          initialMode={appView.mode}
-          onExitToPortal={navigateToHome}
-        />
-      </>
+      <LernOsWorkspace
+        key={`${appView.mode}:${appView.app || ''}`}
+        initialMode={appView.mode}
+        initialApp={appView.app}
+        onExitToPortal={navigateToHome}
+      />
     );
   }
 
@@ -890,6 +928,7 @@ export function App() {
                   img: KI_TUTOR_IMG,
                   alt: 'KI-Lernassistent mit visuellen Erklärungen und Spickzetteln',
                   mode: 'auto' as LernOsMode,
+                  app: 'ki' as AppId,
                 },
                 {
                   num: '06',
@@ -899,6 +938,7 @@ export function App() {
                   img: GMAIL_IMG,
                   alt: 'Gmail-Postfach für Lehrkräfte und Aufgabenversand',
                   mode: 'auto' as LernOsMode,
+                  app: 'gmail' as AppId,
                 },
                 {
                   num: '07',
@@ -908,6 +948,7 @@ export function App() {
                   img: GRUPPENARBEIT_IMG,
                   alt: 'KI-Gruppenarbeit mit farblich aufgeteilter PowerPoint-Präsentation',
                   mode: 'auto' as LernOsMode,
+                  app: 'gruppenarbeit' as AppId,
                 },
                 {
                   num: '08',
@@ -917,12 +958,13 @@ export function App() {
                   img: SCHULKALENDER_IMG,
                   alt: 'Schulkalender für Hausaufgaben, Referate und Klausuren mit .DOC-Vorschau und Smartwatch-Widget',
                   mode: 'tablet' as LernOsMode,
+                  app: 'schulkalender' as AppId,
                 },
               ].map((item) => (
                 <button
                   key={item.num}
                   type="button"
-                  onClick={() => navigateToLernOs(item.mode)}
+                  onClick={() => navigateToLernOs(item.mode, item.app)}
                   className="coolzz-card-hover group text-left rounded-2xl bg-[#0d1017]/90 border border-slate-800 hover:border-cyan-500/40 overflow-hidden flex flex-col justify-between cursor-pointer"
                 >
                   <div className="relative aspect-16/9 w-full bg-[#090b10] overflow-hidden">

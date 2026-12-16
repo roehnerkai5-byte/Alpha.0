@@ -10,7 +10,7 @@ Dieses Paket baut **eigenständige, signierte Android-APKs**, die parallel auf e
 
 ## Enthalten in v2.0.0-alpha
 
-- **Watch-APK & Live-Server-URL-Fix:** Direkter Start auf der Smartwatch (`?mode=watch`), reparierte NFC/QR-Links und automatische Verbindung zum Live-Server (`ais-pre-...`) ohne tote URLs.
+- **Watch-APK & Live-Server-URL-Fix:** Direkter Start auf der Smartwatch (`?mode=watch`), reparierte NFC/QR-Links und automatische Verbindung zur Produktions-URL (`https://schoolzzhood.netlify.app`) ohne tote URLs.
 - **Supabase v2.0 & Cloud-Sync:** Aktualisiertes `supabase/schema.sql` inklusive Echtzeit-Sync für Arbeitsblätter, Hausaufgaben, Schulkalender, Spicker und WhatsApp.
 - **WhatsApp Stumm-Sync & QR-Verknüpfung:** Lautlose Hintergrund-Synchronisierung ausgewählter Chats via QR-Code (Baileys), `WhatsAppNotificationListener` (Android-Bridge) oder `.txt`-Import ohne Benachrichtigungston oder Vibration.
 - **Gmail-Postfach & Abgabenversand:** Lehrer-E-Mails direkt verwalten, Arbeitsblätter und Gruppenarbeit-Präsentationen als Anhang senden und Aufgaben/Entwürfe aus Mails anlegen.

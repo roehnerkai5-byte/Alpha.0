@@ -1734,7 +1734,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <GoogleSignInButton onClick={onGoogleLogin} loading={isSigningIn} />
-                    {(embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) && (
+                    {onRecheckServer && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1749,9 +1749,9 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                         <span>
                           {showCustomServerUrl
                             ? 'Schließen'
-                            : getCustomApiBase()
-                            ? 'Server-URL'
-                            : 'Live-Server verbinden'}
+                            : !isApiReachable()
+                            ? 'Live-Server verbinden'
+                            : 'Server-URL einstellen'}
                         </span>
                       </button>
                     )}
@@ -1771,11 +1771,12 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
               )}
             </div>
 
-            {(embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) &&
-              (showCustomServerUrl || liveSyncState === 'unreachable') && (
+            {(showCustomServerUrl ||
+              ((embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) &&
+                liveSyncState === 'unreachable')) && (
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
                 <div className="font-medium text-slate-800 dark:text-slate-100">
-                  Live-Server / Web-App URL
+                  Live-Server / Server-URL einstellen
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   Scannen, Bearbeiten, PDF/DOC-Export und Teilen funktionieren direkt auf deinem
@@ -1788,7 +1789,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     type="url"
                     value={customServerUrlInput}
                     onChange={(e) => setCustomServerUrlInput(e.target.value)}
-                    placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
+                    placeholder={REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}
                     className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tabular"
                   />
                   <div className="flex flex-wrap items-center gap-2">
@@ -2371,7 +2372,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                 loading={isSigningIn}
                 label="Google Docs & Cloud"
               />
-              {(embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) && (
+              {onRecheckServer && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2386,9 +2387,9 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                   <span>
                     {showCustomServerUrl
                       ? 'URL schließen'
-                      : getCustomApiBase()
-                      ? 'Server-URL'
-                      : 'Live-Server verbinden'}
+                      : !isApiReachable()
+                      ? 'Live-Server verbinden'
+                      : 'Server-URL einstellen'}
                   </span>
                 </button>
               )}
@@ -2538,11 +2539,12 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
               </div>
             </div>
 
-            {(embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) &&
-              (showCustomServerUrl || liveSyncState === 'unreachable') && (
+            {(showCustomServerUrl ||
+              ((embeddedApk || !isApiReachable() || Boolean(getCustomApiBase())) &&
+                liveSyncState === 'unreachable')) && (
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]">
                 <div className="text-slate-800 dark:text-slate-100 font-medium leading-snug">
-                  Live-Server URL (für Tablet-Übertragung):
+                  Server-URL einstellen (Live-Übertragung):
                 </div>
                 <div className="flex items-center gap-1.5">
                   <input
@@ -2550,7 +2552,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     type="url"
                     value={customServerUrlInput}
                     onChange={(e) => setCustomServerUrlInput(e.target.value)}
-                    placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
+                    placeholder={REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}
                     className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono-tabular"
                   />
                   <button

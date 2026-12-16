@@ -1271,18 +1271,18 @@ export const WhatsAppApp: React.FC<WhatsAppAppProps> = ({
                     )}
                   </div>
 
-                  {(!isApiReachable() || !qrSupportedOnServer || Boolean(qrModalError)) &&
+                  {(!isApiReachable() || !qrSupportedOnServer || Boolean(qrModalError) || Boolean(getCustomApiBase())) &&
                     onRecheckServer && (
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                         <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                          Live-Server für WhatsApp-QR verbinden
+                          Server-URL einstellen (für WhatsApp-QR &amp; Live-Server)
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <input
                             type="url"
                             value={serverUrlInput}
                             onChange={(e) => setServerUrlInput(e.target.value)}
-                            placeholder="https://dein-lernos-server..."
+                            placeholder={REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app'}
                             className="flex-1 min-w-[180px] h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tabular text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           />
                           <button
@@ -1293,6 +1293,23 @@ export const WhatsAppApp: React.FC<WhatsAppAppProps> = ({
                           >
                             {recheckingServer ? 'Prüfe…' : 'Verbinden & laden'}
                           </button>
+                          {getCustomApiBase() && (
+                            <button
+                              type="button"
+                              disabled={recheckingServer || qrConnecting}
+                              onClick={async () => {
+                                const stdUrl = REMOTE_LERNOS_URL || 'https://schoolzzhood.netlify.app';
+                                setServerUrlInput(stdUrl);
+                                setRecheckingServer(true);
+                                setQrModalError(null);
+                                await onRecheckServer('');
+                                setRecheckingServer(false);
+                              }}
+                              className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
+                            >
+                              Standard
+                            </button>
+                          )}
                         </div>
                       </div>
                     )}

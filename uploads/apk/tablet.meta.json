@@ -4,7 +4,7 @@
   "version": "2.0.0-alpha",
   "minAndroid": "Android 7.0+",
   "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
-  "sizeBytes": 13862178,
-  "sha256": "7a996fa1dc52084ac552c8df9b8ef436e44e0c54074a0974170808bf61aad583",
-  "uploadedAt": 1797409779211
+  "sizeBytes": 13866274,
+  "sha256": "848a1e36809971ceed2a1267e6fecffdee7640a777473a8200dd31f6e7769ce1",
+  "uploadedAt": 1797415110842
 }
