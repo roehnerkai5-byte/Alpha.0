@@ -35,8 +35,8 @@ NEU IN VERSION 2.0.0-alpha — WATCH-FIX, LIVE-SERVER & SUPABASE V2
      komplett lautlos im Hintergrund, ohne Benachrichtigungston oder
      Vibration und mit automatischem Zurücksetzen des Ungelesen-Zählers.
    - Verknüpfung über QR-Code / Web-Session (Baileys), über den Android
-     WhatsAppNotificationListener, die WhatsApp Cloud API oder durch den
-     Import exportierter .txt-Chatverläufe.
+     WhatsAppNotificationListener oder durch den Import exportierter
+     .txt-Chatverläufe.
 
 2. Gmail / E-Mail-Postfach für Lehrkräfte & Abgaben
    - Lehrer-E-Mails direkt in der App lesen, beantworten und verwalten.

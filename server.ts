@@ -169,7 +169,7 @@ const CURRENT_APP_VERSION = '2.0.0-alpha';
 const DEFAULT_PUBLIC_APP_URL = (
   process.env.APP_URL ||
   process.env.VITE_LERNOS_SERVER_URL ||
-  'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
+  'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app'
 ).replace(/\/+$/, '');
 
 interface LivePairRequest {
@@ -1309,6 +1309,10 @@ function buildAndroidPackageZip(appUrl?: string): Buffer {
         .replaceAll('https://2-beta-gzba.netlify.app', validCustomUrl)
         .replaceAll(
           'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app',
+          validCustomUrl
+        )
+        .replaceAll(
+          'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app',
           validCustomUrl
         );
       if (defaultAppUrl) {

@@ -12,7 +12,7 @@ Dieses Paket baut **eigenständige, signierte Android-APKs**, die parallel auf e
 
 - **Watch-APK & Live-Server-URL-Fix:** Direkter Start auf der Smartwatch (`?mode=watch`), reparierte NFC/QR-Links und automatische Verbindung zum Live-Server (`ais-pre-...`) ohne tote URLs.
 - **Supabase v2.0 & Cloud-Sync:** Aktualisiertes `supabase/schema.sql` inklusive Echtzeit-Sync für Arbeitsblätter, Hausaufgaben, Schulkalender, Spicker und WhatsApp.
-- **WhatsApp Stumm-Sync & QR-Verknüpfung:** Lautlose Hintergrund-Synchronisierung ausgewählter Chats via QR-Code (Baileys), `WhatsAppNotificationListener` (Android-Bridge), Cloud API oder `.txt`-Import ohne Benachrichtigungston oder Vibration.
+- **WhatsApp Stumm-Sync & QR-Verknüpfung:** Lautlose Hintergrund-Synchronisierung ausgewählter Chats via QR-Code (Baileys), `WhatsAppNotificationListener` (Android-Bridge) oder `.txt`-Import ohne Benachrichtigungston oder Vibration.
 - **Gmail-Postfach & Abgabenversand:** Lehrer-E-Mails direkt verwalten, Arbeitsblätter und Gruppenarbeit-Präsentationen als Anhang senden und Aufgaben/Entwürfe aus Mails anlegen.
 - **Gruppenarbeit-KI:** Farbige Folienaufteilung je Gruppenmitglied, Sprechtexte, PPTX-/PDF-Export und Versand über Gmail.
 - **KI-Tutor & Smartwatch-Spicker:** Animierte Lernhilfe und Live-Synchronisierung kompakter Spicker-Karten auf die Uhr.

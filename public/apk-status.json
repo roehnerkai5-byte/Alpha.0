@@ -4,43 +4,43 @@
     {
       "name": "netffly.apk",
       "sizeBytes": 13981391,
-      "sha256": "ec494f34cc9707b0cbe66ca35265b04be60f70fba17f0259eb362b054b23105b",
-      "updatedAt": 1797401000226.6963,
+      "sha256": "3e26c99953d6e04451a5005af49c2cc5d17a8e1a52adeaaece68f5c9ca550637",
+      "updatedAt": 1797406097371.4675,
       "downloadUrl": "/aaa/netffly.apk"
     },
     {
       "name": "LernOS-Watch.apk",
       "sizeBytes": 13981391,
-      "sha256": "cabd8ae485ac073f5d50fa34d54c99192d7d7476616745211b58df522cdc77be",
-      "updatedAt": 1797400998720.263,
+      "sha256": "937d02a1ebcef28ef5e59d8485860c4fd8ff2bfa317ec66a1127ea32e08f4385",
+      "updatedAt": 1797406095942.3718,
       "downloadUrl": "/aaa/LernOS-Watch.apk"
     },
     {
       "name": "LernOS-Handy.apk",
       "sizeBytes": 13981391,
-      "sha256": "9ef18427dce8bdbd35a1deba5f2762a76b7c97bb6762b50e9a16755e5f4f6181",
-      "updatedAt": 1797400997258.5557,
+      "sha256": "3337a1a254ac1263c8063a5f0eb9f36c5e84008745d7ba1de08ef101928ecdbb",
+      "updatedAt": 1797406094540.9077,
       "downloadUrl": "/aaa/LernOS-Handy.apk"
     },
     {
       "name": "LernOS-Tablet.apk",
       "sizeBytes": 13981391,
-      "sha256": "73b19d08f5e8352e6644d08f324f768b03b2719dcfc24fa44920417b6d4063c0",
-      "updatedAt": 1797400995710.845,
+      "sha256": "d8db4204ba035cec322503dd5c463757f2f792668399d600512fca9989fe07d1",
+      "updatedAt": 1797406093019.5542,
       "downloadUrl": "/aaa/LernOS-Tablet.apk"
     },
     {
       "name": "LernOS-Scanner.apk",
       "sizeBytes": 13981391,
-      "sha256": "ad0cdd376035713d5e4108baf39bdd4e84d39bd2d60f7a0430799f8d6620b49a",
-      "updatedAt": 1797400994178.4512,
+      "sha256": "467ed6883bd392f6cbdf45db4ccc7c1cb4f5ca81bdda440895d8ad9fcd2d4967",
+      "updatedAt": 1797406091504.287,
       "downloadUrl": "/aaa/LernOS-Scanner.apk"
     },
     {
       "name": "README.txt",
-      "sizeBytes": 5503,
-      "sha256": "75a8892fca0c77180be17c7f39395cc8c1c7f7fdf1f925fd0a1d71c3df9c0b6f",
-      "updatedAt": 1797397395615.977,
+      "sizeBytes": 5479,
+      "sha256": "c5200a794d9873a786b91244cddeba9c587a84d3ea62faa01d6e2bf61d3a4b83",
+      "updatedAt": 1797406075718.8403,
       "downloadUrl": "/aaa/README.txt"
     }
   ],
@@ -51,8 +51,8 @@
     "minAndroid": "Android 7.0+",
     "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
     "sizeBytes": 13981391,
-    "sha256": "ad0cdd376035713d5e4108baf39bdd4e84d39bd2d60f7a0430799f8d6620b49a",
-    "uploadedAt": 1797400994409,
+    "sha256": "467ed6883bd392f6cbdf45db4ccc7c1cb4f5ca81bdda440895d8ad9fcd2d4967",
+    "uploadedAt": 1797406091748,
     "available": true,
     "downloadUrl": "/downloads/scanner.apk"
   },
@@ -63,8 +63,8 @@
     "minAndroid": "Android 7.0+",
     "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
     "sizeBytes": 13981391,
-    "sha256": "73b19d08f5e8352e6644d08f324f768b03b2719dcfc24fa44920417b6d4063c0",
-    "uploadedAt": 1797400995969,
+    "sha256": "d8db4204ba035cec322503dd5c463757f2f792668399d600512fca9989fe07d1",
+    "uploadedAt": 1797406093273,
     "available": true,
     "downloadUrl": "/downloads/tablet.apk"
   },
@@ -75,8 +75,8 @@
     "minAndroid": "Android 7.0+",
     "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
     "sizeBytes": 13981391,
-    "sha256": "9ef18427dce8bdbd35a1deba5f2762a76b7c97bb6762b50e9a16755e5f4f6181",
-    "uploadedAt": 1797400997517,
+    "sha256": "3337a1a254ac1263c8063a5f0eb9f36c5e84008745d7ba1de08ef101928ecdbb",
+    "uploadedAt": 1797406094777,
     "available": true,
     "downloadUrl": "/downloads/handy.apk"
   },
@@ -87,8 +87,8 @@
     "minAndroid": "Android 7.0+",
     "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
     "sizeBytes": 13981391,
-    "sha256": "cabd8ae485ac073f5d50fa34d54c99192d7d7476616745211b58df522cdc77be",
-    "uploadedAt": 1797400998988,
+    "sha256": "937d02a1ebcef28ef5e59d8485860c4fd8ff2bfa317ec66a1127ea32e08f4385",
+    "uploadedAt": 1797406096176,
     "available": true,
     "downloadUrl": "/downloads/watch.apk"
   },
@@ -99,8 +99,8 @@
     "minAndroid": "Android 9.0+",
     "changelog": "Update v2.0.0-alpha: Watch-APK & Live-Server-URL-Fix (ohne Weiterleitungsfehler), Supabase v2.0 Echtzeit-Sync, bereinigte Assets, Google-Anmeldung in Scanner/Tablet/Handy, Hausaufgaben-Scanner (.DOC & Bild), Schulkalender & Watch-Widget.",
     "sizeBytes": 13981391,
-    "sha256": "ec494f34cc9707b0cbe66ca35265b04be60f70fba17f0259eb362b054b23105b",
-    "uploadedAt": 1797401000467,
+    "sha256": "3e26c99953d6e04451a5005af49c2cc5d17a8e1a52adeaaece68f5c9ca550637",
+    "uploadedAt": 1797406097631,
     "available": true,
     "downloadUrl": "/downloads/netffly.apk"
   }

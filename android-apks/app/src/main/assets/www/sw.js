@@ -93,7 +93,7 @@ define(['./workbox-7e5eb42b'], (function (workbox) { 'use strict';
     "revision": "f54ba39c73f2bbeabe8b7a3a86fa875b"
   }, {
     "url": "index.html",
-    "revision": "10d2dde8ff2a2bf43d98527aa0e31bd5"
+    "revision": "c7740b3972232bf1ef4c89235e6bab09"
   }, {
     "url": "icon.svg",
     "revision": "d928126b5c85b55a52e4d07300305376"
@@ -137,34 +137,34 @@ define(['./workbox-7e5eb42b'], (function (workbox) { 'use strict';
     "url": "assets/pdf.worker.min-CIqJB0yW.mjs",
     "revision": null
   }, {
-    "url": "assets/pdf-CDfbarQh.js",
+    "url": "assets/pdf-DAwLfCo8.js",
     "revision": null
   }, {
-    "url": "assets/log-out-Cl2cgX3Z.js",
+    "url": "assets/log-out-DVZUjR-j.js",
     "revision": null
   }, {
-    "url": "assets/index-wfn4bsW2.js",
+    "url": "assets/index-DFbO8rF7.js",
     "revision": null
   }, {
-    "url": "assets/index-DsGRO3Xf.css",
+    "url": "assets/index-CNlRghtO.css",
     "revision": null
   }, {
-    "url": "assets/googleAuth-BrOHGID5.js",
+    "url": "assets/googleAuth-BGbYyBsu.js",
     "revision": null
   }, {
-    "url": "assets/firebase-flWhTmcI.js",
+    "url": "assets/firebase-DuNS5euO.js",
     "revision": null
   }, {
-    "url": "assets/cloudSync-C8o_T4UW.js",
+    "url": "assets/cloudSync-CMYa7Utz.js",
     "revision": null
   }, {
-    "url": "assets/__vite-browser-external-B5ehT69M.js",
+    "url": "assets/__vite-browser-external-RVNPV0Ua.js",
     "revision": null
   }, {
-    "url": "assets/LernOsWorkspace-CqK-QHms.js",
+    "url": "assets/LernOsWorkspace-C5IQ8kE6.js",
     "revision": null
   }, {
-    "url": "assets/AdminPortalView-DWU4-o_p.js",
+    "url": "assets/AdminPortalView-CMFaBE36.js",
     "revision": null
   }, {
     "url": "assets/aistudio/1797373707645_af0f54cf.gif",

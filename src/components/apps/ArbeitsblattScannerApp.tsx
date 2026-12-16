@@ -1767,7 +1767,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     type="url"
                     value={customServerUrlInput}
                     onChange={(e) => setCustomServerUrlInput(e.target.value)}
-                    placeholder="https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app"
+                    placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
                     className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tabular"
                   />
                   <div className="flex flex-wrap items-center gap-2">
@@ -2529,7 +2529,7 @@ export const ArbeitsblattScannerApp: React.FC<ArbeitsblattScannerAppProps> = ({
                     type="url"
                     value={customServerUrlInput}
                     onChange={(e) => setCustomServerUrlInput(e.target.value)}
-                    placeholder="https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app"
+                    placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
                     className="flex-1 min-w-0 h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono-tabular"
                   />
                   <button

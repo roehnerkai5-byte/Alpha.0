@@ -1,5 +1,5 @@
 export const SHARED_LERNOS_URL =
-  'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app';
+  'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app';
 
 export const NETLIFY_APP_URL =
   import.meta.env.VITE_LERNOS_SERVER_URL?.trim() || SHARED_LERNOS_URL;

@@ -636,7 +636,15 @@ export const WatchWorkspace: React.FC<WatchWorkspaceProps> = ({
         // ignore
       }
     });
-    es.addEventListener('pair-updated', (evt) => {
+    es.addEventListener('pair-request', (evt) => {
+      try {
+        const req = JSON.parse((evt as MessageEvent<string>).data) as LivePairRequest;
+        if (req && req.requestId) applyPairUpdate(req);
+      } catch {
+        // ignore
+      }
+    });
+    es.addEventListener('pair-response', (evt) => {
       try {
         const req = JSON.parse((evt as MessageEvent<string>).data) as LivePairRequest;
         if (req && req.requestId) applyPairUpdate(req);

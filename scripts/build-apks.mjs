@@ -340,8 +340,12 @@ function mapBrandLabel(str, isWatchFromScanner) {
       .replace(/LernOS Scanner/g, '$coolZz.HooD Watch')
       .replace(/\$coolZz\.HooD Scanner/g, '$coolZz.HooD Watch');
   }
-  if (out === '2-beta-gzba.netlify.app') {
-    return 'ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app';
+  if (
+    out === '2-beta-gzba.netlify.app' ||
+    out === 'ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app' ||
+    out === 'ais-dev-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
+  ) {
+    return 'ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app';
   }
   if (out === 'Netffly') return '$coolZz.HooD';
   if (out === 'LernOS Scanner') return '$coolZz.HooD Scanner';
@@ -362,9 +366,17 @@ function patchDexRemoteUrl(dexBuf) {
       'https://ais-dev-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app',
       'utf8'
     ),
+    Buffer.from(
+      'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app',
+      'utf8'
+    ),
+    Buffer.from(
+      'https://ais-dev-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app',
+      'utf8'
+    ),
   ];
   const newRemote = Buffer.from(
-    'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app',
+    'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app',
     'utf8'
   );
   let patched = false;

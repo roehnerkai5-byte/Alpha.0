@@ -47,10 +47,10 @@
                     android:host="appassets.lernos.local" />
                 <data
                     android:scheme="https"
-                    android:host="ais-dev-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app" />
+                    android:host="ais-dev-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app" />
                 <data
                     android:scheme="https"
-                    android:host="ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app" />
+                    android:host="ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app" />
             </intent-filter>
         </activity>
 

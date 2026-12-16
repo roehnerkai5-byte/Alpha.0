@@ -8,7 +8,7 @@ on:
       app_url:
         description: 'Ziel-URL der LernOS Web-App'
         required: true
-        default: 'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
+        default: 'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app'
 
 jobs:
   build:
@@ -61,7 +61,7 @@ jobs:
           mkdir -p app/src/main/assets/www
           cp -r ../dist/* app/src/main/assets/www/ || true
           rm -rf app/src/main/assets/www/aaa app/src/main/assets/www/apk-status.json
-          APP_URL="${{ github.event.inputs.app_url || 'https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app' }}"
+          APP_URL="${{ github.event.inputs.app_url || 'https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app' }}"
           gradle assembleScannerRelease assembleTabletRelease assembleHandyRelease assembleNetfflyRelease \
             -PLERNOS_BASE_URL="$APP_URL" \
             -PRELEASE_STORE_FILE="${{ github.workspace }}/keystore/lernos-release.jks" \

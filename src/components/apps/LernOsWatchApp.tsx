@@ -536,7 +536,7 @@ export const LernOsWatchApp: React.FC<LernOsWatchAppProps> = ({
     } else {
       setErrorMessage(
         embeddedApk
-          ? 'Server-URL nicht erreichbar. Standard ist https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app'
+          ? 'Server-URL nicht erreichbar. Standard ist https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app'
           : 'Live-Server derzeit nicht erreichbar.'
       );
     }
@@ -1747,7 +1747,7 @@ export const LernOsWatchApp: React.FC<LernOsWatchAppProps> = ({
                       type="url"
                       value={serverUrlInput}
                       onChange={(e) => setServerUrlInput(e.target.value)}
-                      placeholder="https://ais-pre-tu6tiwmwz2clxinmoujca3-277607258178.europe-west2.run.app"
+                      placeholder="https://ais-pre-rvkt4ioj76inbxuhuil6ck-560842682919.europe-west2.run.app"
                       className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono-tabular text-white focus:outline-none focus:border-sky-500"
                     />
                     <button
